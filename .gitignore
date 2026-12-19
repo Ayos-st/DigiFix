@@ -2,8 +2,8 @@
 Thumbs.db
 Desktop.ini
 
-# Hapus tanda # di bawah ini jika folder Desain Mockup TIDAK ingin di-upload ke GitHub:
 Desain Mockup/
 
-# Hapus tanda # di bawah ini jika file .docx di folder docs TIDAK ingin di-upload ke GitHub:
 docs/*.docx
+
+PROJECT.md
