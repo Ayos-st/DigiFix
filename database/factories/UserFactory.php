@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -25,10 +26,15 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            'employee_code' => 'EMP-' . fake()->unique()->numerify('####'),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => Role::Pelapor,
+            'division_id' => null,
+            'specialization' => null,
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
@@ -40,6 +46,35 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Admin,
+        ]);
+    }
+
+    public function teknisi(string $specialization = 'Umum'): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Teknisi,
+            'specialization' => $specialization,
+        ]);
+    }
+
+    public function pelapor(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Pelapor,
+        ]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
         ]);
     }
 }
