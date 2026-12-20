@@ -55,6 +55,19 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (! Auth::user()?->is_active) {
+            Auth::logout();
+
+            if ($this->hasSession()) {
+                $this->session()->invalidate();
+                $this->session()->regenerateToken();
+            }
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda saat ini nonaktif. Silakan hubungi Admin Operasional untuk mengaktifkan kembali akun Anda.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
