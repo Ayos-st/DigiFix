@@ -1,0 +1,370 @@
+<x-app-layout>
+    @php
+        $tabs = [
+            [
+                'label' => 'Tugas Saya',
+                'href' => route('technician.tickets.index', ['tab' => 'tugas-saya']),
+                'active' => $tab === 'tugas-saya',
+                'count' => $activeTasksCount,
+            ],
+            [
+                'label' => 'Tiket Terbuka',
+                'href' => route('technician.tickets.index', ['tab' => 'terbuka']),
+                'active' => $tab === 'terbuka',
+                'count' => $openTicketsCount,
+            ],
+        ];
+    @endphp
+
+    <div class="space-y-6">
+        <!-- Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-swiss-text">Tiket &amp; Tugas</h1>
+                <p class="text-sm text-swiss-muted mt-1">
+                    Kelola tugas perbaikan aktif Anda dan ajukan penanganan tiket fasilitas yang terbuka.
+                </p>
+            </div>
+
+            <x-badge variant="chip" class="self-start sm:self-auto px-3 py-1.5 text-xs">
+                {{ $activeTasksCount }} Tugas Aktif &middot; {{ $openTicketsCount }} Tiket Terbuka
+            </x-badge>
+        </div>
+
+        @error('claim')
+            <div class="rounded-xl border border-priority-critical-text/20 bg-priority-critical-bg px-4 py-3 text-sm font-medium text-priority-critical-text">
+                {{ $message }}
+            </div>
+        @enderror
+
+        <!-- Segmented Tabs -->
+        <div>
+            <x-tabs :tabs="$tabs" />
+        </div>
+
+        @if ($tab === 'terbuka')
+            <!-- Search & Category Filter Card -->
+            <form
+                method="GET"
+                action="{{ route('technician.tickets.index') }}"
+                class="bg-swiss-surface border border-swiss-border rounded-2xl p-4"
+            >
+                <input type="hidden" name="tab" value="terbuka" />
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div class="relative flex-1 sm:max-w-md">
+                        <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-swiss-muted">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                            </svg>
+                        </span>
+                        <input
+                            type="search"
+                            name="search"
+                            value="{{ $search }}"
+                            placeholder="Cari nomor tiket, kategori, atau lokasi..."
+                            aria-label="Cari nomor tiket, kategori, atau lokasi"
+                            class="w-full pl-10 pr-4 py-2 text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary"
+                        />
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <select
+                            name="category_id"
+                            aria-label="Filter Kategori"
+                            onchange="this.form.submit()"
+                            class="text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text px-3.5 py-2 pr-9 focus:border-swiss-primary focus:ring-swiss-primary"
+                        >
+                            <option value="">Semua Kategori</option>
+                            @foreach ($categories as $category)
+                                <option value="{{ $category->id }}" @selected((string) $categoryFilter === (string) $category->id)>
+                                    {{ $category->name }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        @if ($search !== '' || $categoryFilter !== '')
+                            <a
+                                href="{{ route('technician.tickets.index', ['tab' => 'terbuka']) }}"
+                                class="px-3 py-2 rounded-xl border border-swiss-border text-xs font-semibold text-swiss-muted hover:text-swiss-text hover:bg-swiss-bg transition whitespace-nowrap"
+                            >
+                                Reset
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </form>
+
+            <!-- Open Tickets Table -->
+            <x-table>
+                <x-slot:head>
+                    <th class="py-3.5 px-6">No. Tiket</th>
+                    <th class="py-3.5 px-4">Kerusakan &amp; Lokasi</th>
+                    <th class="py-3.5 px-4">Prioritas</th>
+                    <th class="py-3.5 px-4">Status</th>
+                    <th class="py-3.5 px-6 text-right">Aksi</th>
+                </x-slot:head>
+
+                @forelse ($openTickets as $ticket)
+                    @php
+                        $hasPendingClaim = $ticket->claims->contains(
+                            fn ($claim) => $claim->status === \App\Enums\ClaimStatus::Pending
+                        );
+                        $locationParts = array_filter([
+                            $ticket->location?->building,
+                            $ticket->location?->name,
+                        ]);
+                        $locationLabel = $locationParts !== [] ? implode(' - ', $locationParts) : '-';
+                    @endphp
+                    <tr class="hover:bg-swiss-bg/40 transition">
+                        <td class="py-4 px-6 whitespace-nowrap align-middle">
+                            <div class="font-semibold text-swiss-text">{{ $ticket->ticket_number }}</div>
+                            <div class="text-xs text-swiss-muted mt-0.5">
+                                {{ $ticket->submitted_at?->locale('id')->translatedFormat('d M, H:i') ?? '-' }}
+                            </div>
+                        </td>
+
+                        <td class="py-4 px-4 align-middle">
+                            <div class="font-semibold text-swiss-text">{{ $ticket->title }}</div>
+                            <div class="text-xs text-swiss-muted mt-0.5">
+                                {{ $ticket->category?->name ?? '-' }} &middot; {{ $locationLabel }}
+                            </div>
+                        </td>
+
+                        <td class="py-4 px-4 whitespace-nowrap align-middle">
+                            {{-- Teknisi hanya melihat final_priority; jangan tampilkan rekomendasi AI --}}
+                            <x-priority-badge :priority="$ticket->final_priority" fallback="Belum ditetapkan" />
+                        </td>
+
+                        <td class="py-4 px-4 whitespace-nowrap align-middle">
+                            @if ($hasPendingClaim)
+                                <x-badge variant="warning">Diajukan Anda</x-badge>
+                            @else
+                                <x-badge variant="neutral">Terbuka</x-badge>
+                            @endif
+                        </td>
+
+                        <td class="py-4 px-6 text-right whitespace-nowrap align-middle">
+                            @if ($hasPendingClaim)
+                                <span class="text-xs font-medium text-swiss-muted">
+                                    Menunggu Persetujuan Admin
+                                </span>
+                            @else
+                                <form method="POST" action="{{ route('technician.tickets.claims.store', $ticket) }}" class="inline">
+                                    @csrf
+                                    <button
+                                        type="submit"
+                                        class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
+                                    >
+                                        Ajukan Ambil Tiket
+                                    </button>
+                                </form>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="py-12 px-6 text-center">
+                            <div class="text-sm font-semibold text-swiss-text">
+                                {{ ($search !== '' || $categoryFilter !== '') ? 'Tidak ada tiket terbuka yang sesuai filter.' : 'Belum ada tiket terbuka saat ini.' }}
+                            </div>
+                            <p class="text-xs text-swiss-muted mt-1">
+                                {{ ($search !== '' || $categoryFilter !== '') ? 'Coba ubah kata kunci pencarian atau pilih kategori lain.' : 'Semua laporan yang masuk sudah memiliki teknisi penanggung jawab.' }}
+                            </p>
+                        </td>
+                    </tr>
+                @endforelse
+            </x-table>
+        @else
+            <!-- Tab Tugas Saya: Master-Detail Layout -->
+            @if ($myTasks->isEmpty())
+                <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-10 text-center space-y-3">
+                    <div class="text-base font-bold text-swiss-text">Belum ada tugas perbaikan aktif</div>
+                    <p class="text-sm text-swiss-muted max-w-md mx-auto">
+                        Anda belum memiliki tiket yang sedang ditangani. Periksa tab Tiket Terbuka untuk mengajukan pengambilan tiket baru.
+                    </p>
+                    <div class="pt-1">
+                        <a
+                            href="{{ route('technician.tickets.index', ['tab' => 'terbuka']) }}"
+                            class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-swiss-primary text-white text-sm font-semibold hover:bg-swiss-primary/90 transition"
+                        >
+                            Lihat Tiket Terbuka
+                        </a>
+                    </div>
+                </div>
+            @else
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Master: Task Cards List -->
+                    <div class="lg:col-span-5 space-y-3">
+                        @foreach ($myTasks as $task)
+                            @php
+                                $isSelected = $selectedTicket && $selectedTicket->id === $task->id;
+                                $taskLocationParts = array_filter([
+                                    $task->location?->building,
+                                    $task->location?->name,
+                                ]);
+                                $taskLocation = $taskLocationParts !== [] ? implode(' - ', $taskLocationParts) : '-';
+                            @endphp
+                            <a
+                                href="{{ route('technician.tickets.index', ['tab' => 'tugas-saya', 'ticket' => $task->id]) }}"
+                                class="block rounded-2xl bg-swiss-surface p-5 transition {{ $isSelected ? 'border-2 border-swiss-primary shadow-sm' : 'border border-swiss-border hover:border-swiss-primary/50' }}"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-medium text-swiss-muted">{{ $task->ticket_number }}</span>
+                                    {{-- Hanya tampilkan final_priority --}}
+                                    <x-priority-badge :priority="$task->final_priority" prefix="Prioritas:" fallback="Belum ditetapkan" />
+                                </div>
+
+                                <div class="mt-2.5 font-bold text-base text-swiss-text leading-snug">
+                                    {{ $task->title }}
+                                </div>
+                                <div class="mt-1 text-xs text-swiss-muted">
+                                    {{ $task->category?->name ?? '-' }} &middot; {{ $taskLocation }}
+                                </div>
+
+                                <div class="mt-4 flex items-center justify-between gap-2">
+                                    <x-status-badge :status="$task->status" />
+                                    @if ($isSelected)
+                                        <span class="text-xs font-semibold text-swiss-primary">Sedang dibuka</span>
+                                    @elseif ($task->status === \App\Enums\TicketStatus::MenungguVerifikasi)
+                                        <span class="text-xs font-medium text-swiss-muted">Menunggu Admin</span>
+                                    @else
+                                        <span class="text-xs font-medium text-swiss-muted">Lihat detail</span>
+                                    @endif
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+
+                    <!-- Detail: Selected Task Panel -->
+                    @if ($selectedTicket)
+                        @php
+                            $detailLocationParts = array_filter([
+                                $selectedTicket->location?->name,
+                                $selectedTicket->location?->building,
+                                $selectedTicket->location?->floor,
+                            ]);
+                            $detailLocation = $detailLocationParts !== [] ? implode(' · ', $detailLocationParts) : '-';
+                        @endphp
+                        <section class="lg:col-span-7 bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-5">
+                            <!-- Top Detail Header -->
+                            <div class="flex flex-wrap items-start justify-between gap-4">
+                                <div class="space-y-1">
+                                    <div class="text-xs font-medium text-swiss-muted">{{ $selectedTicket->ticket_number }}</div>
+                                    <h2 class="text-xl font-bold text-swiss-text leading-snug">{{ $selectedTicket->title }}</h2>
+                                    <div class="text-xs text-swiss-muted">
+                                        {{ $detailLocation }}
+                                        @if ($selectedTicket->reporter)
+                                            &middot; Pelapor: {{ $selectedTicket->reporter->name }}
+                                            @if ($selectedTicket->reporter->division)
+                                                ({{ $selectedTicket->reporter->division->name }})
+                                            @endif
+                                        @endif
+                                    </div>
+                                </div>
+
+                                {{-- Hanya tampilkan final_priority --}}
+                                <x-priority-badge :priority="$selectedTicket->final_priority" prefix="Prioritas Final:" fallback="Belum ditetapkan" />
+                            </div>
+
+                            <!-- Keluhan Pelapor -->
+                            <div class="rounded-xl bg-swiss-bg/70 p-4 space-y-2">
+                                <div class="text-xs font-semibold text-swiss-muted">Keluhan Pelapor</div>
+                                <p class="text-sm text-swiss-text leading-relaxed whitespace-pre-line">{{ $selectedTicket->description }}</p>
+
+                                <div class="pt-2 flex flex-wrap items-center gap-2">
+                                    <x-badge :variant="$selectedTicket->impact === 'Tinggi' ? 'warning' : ($selectedTicket->impact === 'Sedang' ? 'chip' : 'neutral')">
+                                        Dampak: {{ $selectedTicket->impact }}
+                                    </x-badge>
+                                    <x-badge :variant="$selectedTicket->safety_risk ? 'danger' : 'neutral'">
+                                        Risiko Keselamatan: {{ $selectedTicket->safety_risk ? 'Ya' : 'Tidak' }}
+                                    </x-badge>
+                                    @if ($selectedTicket->asset_name)
+                                        <x-badge variant="neutral">
+                                            Aset: {{ $selectedTicket->asset_name }}
+                                        </x-badge>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if ($selectedTicket->activeAssignment?->notes)
+                                <div class="rounded-xl border border-swiss-border/80 bg-swiss-surface p-4 space-y-1">
+                                    <div class="text-xs font-semibold text-swiss-muted">Catatan Penugasan Admin</div>
+                                    <p class="text-sm text-swiss-text">{{ $selectedTicket->activeAssignment->notes }}</p>
+                                </div>
+                            @endif
+
+                            @if ($selectedTicket->attachments->isNotEmpty())
+                                <div class="space-y-2">
+                                    <div class="text-xs font-semibold text-swiss-muted">
+                                        Foto Bukti Pelapor ({{ $selectedTicket->attachments->count() }})
+                                    </div>
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                        @foreach ($selectedTicket->attachments as $attachment)
+                                            @php
+                                                $fileUrl = Storage::disk('public')->url($attachment->path);
+                                            @endphp
+                                            <a
+                                                href="{{ $fileUrl }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="group block rounded-xl border border-swiss-border overflow-hidden hover:border-swiss-primary transition"
+                                            >
+                                                <div class="aspect-[4/3] bg-swiss-bg overflow-hidden">
+                                                    <img
+                                                        src="{{ $fileUrl }}"
+                                                        alt="{{ $attachment->original_name }}"
+                                                        class="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                                                    />
+                                                </div>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+
+                            <!-- Status Pekerjaan (Baca-Saja) -->
+                            <div class="rounded-xl bg-swiss-bg/70 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div>
+                                    <div class="text-sm font-semibold text-swiss-text">Status Pekerjaan</div>
+                                    <div class="text-xs text-swiss-muted mt-0.5">
+                                        @if ($selectedTicket->status === \App\Enums\TicketStatus::MenungguVerifikasi)
+                                            Menunggu verifikasi Admin sebelum tiket ditandai selesai.
+                                        @else
+                                            Diperbarui otomatis saat Anda mengajukan verifikasi selesai.
+                                        @endif
+                                    </div>
+                                </div>
+                                <x-status-badge :status="$selectedTicket->status" />
+                            </div>
+
+                            <!-- Catatan Progres (Form diaktifkan pada Tahap 7) -->
+                            <div class="rounded-xl border border-dashed border-swiss-border p-4 space-y-2">
+                                <div class="text-xs font-semibold text-swiss-text">Catatan Tindakan &amp; Hasil Perbaikan</div>
+                                @if ($selectedTicket->workLogs->isNotEmpty())
+                                    <div class="space-y-2 pt-1">
+                                        @foreach ($selectedTicket->workLogs as $workLog)
+                                            <div class="rounded-lg bg-swiss-bg/50 border border-swiss-border/60 p-3 text-xs space-y-1">
+                                                <div class="flex items-center justify-between text-swiss-muted">
+                                                    <span class="font-semibold text-swiss-text">{{ $workLog->technician?->name ?? 'Teknisi' }}</span>
+                                                    <span>{{ $workLog->created_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-' }}</span>
+                                                </div>
+                                                <p class="text-swiss-text">{{ $workLog->work_description }}</p>
+                                                @if ($workLog->result)
+                                                    <p class="text-swiss-muted"><span class="font-semibold text-swiss-text">Hasil:</span> {{ $workLog->result }}</p>
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                                <p class="text-xs text-swiss-muted">
+                                    Form input catatan progres dan tombol ajukan verifikasi selesai tersedia pada tahap pengerjaan &amp; verifikasi (Tahap 7).
+                                </p>
+                            </div>
+                        </section>
+                    @endif
+                </div>
+            @endif
+        @endif
+    </div>
+</x-app-layout>
