@@ -44,6 +44,48 @@ class Ticket extends Model
         ];
     }
 
+    public static function generateTicketNumber(): string
+    {
+        $year = now()->format('Y');
+        $prefix = "TKT-{$year}-";
+
+        $latestNumber = self::query()
+            ->where('ticket_number', 'like', $prefix.'%')
+            ->orderByRaw('LENGTH(ticket_number) DESC, ticket_number DESC')
+            ->lockForUpdate()
+            ->value('ticket_number');
+
+        $nextSequence = 1;
+
+        if (is_string($latestNumber) && str_starts_with($latestNumber, $prefix)) {
+            $suffix = substr($latestNumber, strlen($prefix));
+            if (ctype_digit($suffix)) {
+                $nextSequence = ((int) $suffix) + 1;
+            }
+        }
+
+        do {
+            $candidate = $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
+            $exists = self::query()->where('ticket_number', $candidate)->exists();
+            $nextSequence++;
+        } while ($exists);
+
+        return $candidate;
+    }
+
+    public function currentTechnician(): ?User
+    {
+        if ($this->activeAssignment?->technician) {
+            return $this->activeAssignment->technician;
+        }
+
+        if ($this->status !== TicketStatus::MenungguPenugasan) {
+            return $this->latestAssignment?->technician;
+        }
+
+        return null;
+    }
+
     public function reporter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_by');

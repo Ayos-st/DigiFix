@@ -17,6 +17,7 @@
     <body class="font-sans antialiased bg-swiss-bg text-swiss-text">
         @php
             $user = Auth::user();
+            $counts = $sidebarCounts ?? [];
             $initials = collect(explode(' ', trim($user->name)))
                 ->filter()
                 ->take(2)
@@ -54,9 +55,7 @@
                                 <div class="text-xs text-swiss-muted">PT Digision Indonesia</div>
                             </div>
                         </a>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-swiss-chip text-swiss-primary">
-                            {{ $user->role->label() }}
-                        </span>
+                        <x-badge variant="chip">{{ $user->role->label() }}</x-badge>
                     </div>
 
                     <!-- Navigation Menu -->
@@ -70,32 +69,76 @@
                                 <span>Dashboard</span>
                             </a>
 
-                            <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
-                                <span class="flex items-center gap-3">
-                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
-                                    </svg>
-                                    <span>Semua Tiket</span>
+                            @if (Route::has('admin.tickets.index'))
+                                <a href="{{ route('admin.tickets.index') }}"
+                                   class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('admin.tickets.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                    <span class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                                        </svg>
+                                        <span>Semua Tiket</span>
+                                    </span>
+                                    @if (($counts['pending_claims'] ?? 0) > 0)
+                                        <x-badge variant="primary" size="sm">{{ $counts['pending_claims'] }}</x-badge>
+                                    @endif
+                                </a>
+                            @else
+                                <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
+                                    <span class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                                        </svg>
+                                        <span>Semua Tiket</span>
+                                    </span>
+                                    @if (($counts['pending_claims'] ?? 0) > 0)
+                                        <x-badge variant="primary" size="sm">{{ $counts['pending_claims'] }}</x-badge>
+                                    @endif
                                 </span>
-                            </span>
+                            @endif
 
-                            <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
-                                <span class="flex items-center gap-3">
-                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                    <span>Verifikasi Selesai</span>
+                            @if (Route::has('admin.verifications.index'))
+                                <a href="{{ route('admin.verifications.index') }}"
+                                   class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('admin.verifications.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                    <span class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        <span>Verifikasi Selesai</span>
+                                    </span>
+                                    @if (($counts['pending_verifications'] ?? 0) > 0)
+                                        <x-badge variant="primary" size="sm">{{ $counts['pending_verifications'] }}</x-badge>
+                                    @endif
+                                </a>
+                            @else
+                                <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
+                                    <span class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        <span>Verifikasi Selesai</span>
+                                    </span>
+                                    @if (($counts['pending_verifications'] ?? 0) > 0)
+                                        <x-badge variant="primary" size="sm">{{ $counts['pending_verifications'] }}</x-badge>
+                                    @endif
                                 </span>
-                            </span>
+                            @endif
 
-                            <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
-                                <span class="flex items-center gap-3">
+                            @if (Route::has('admin.analytics.index'))
+                                <a href="{{ route('admin.analytics.index') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('admin.analytics.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                    </svg>
+                                    <span>Analitik Kepuasan</span>
+                                </a>
+                            @else
+                                <span class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
                                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                                     </svg>
                                     <span>Analitik Kepuasan</span>
                                 </span>
-                            </span>
+                            @endif
 
                             <a href="{{ route('admin.employees.index') }}"
                                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('admin.employees.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
@@ -116,13 +159,95 @@
                         @elseif ($user->isTechnician())
                             <a href="{{ route('technician.dashboard') }}"
                                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('technician.dashboard') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                                </svg>
                                 <span>Dashboard</span>
                             </a>
+
+                            @if (Route::has('technician.tickets.index'))
+                                <a href="{{ route('technician.tickets.index') }}"
+                                   class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('technician.tickets.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                    <span class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                        </svg>
+                                        <span>Tiket &amp; Tugas</span>
+                                    </span>
+                                    @if (($counts['active_tasks'] ?? 0) > 0)
+                                        <x-badge variant="primary" size="sm">{{ $counts['active_tasks'] }}</x-badge>
+                                    @endif
+                                </a>
+                            @else
+                                <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
+                                    <span class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                        </svg>
+                                        <span>Tiket &amp; Tugas</span>
+                                    </span>
+                                    @if (($counts['active_tasks'] ?? 0) > 0)
+                                        <x-badge variant="primary" size="sm">{{ $counts['active_tasks'] }}</x-badge>
+                                    @endif
+                                </span>
+                            @endif
+
+                            @if (Route::has('technician.history'))
+                                <a href="{{ route('technician.history') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('technician.history') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span>Riwayat Selesai</span>
+                                </a>
+                            @else
+                                <span class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span>Riwayat Selesai</span>
+                                </span>
+                            @endif
                         @else
                             <a href="{{ route('tickets.index') }}"
-                               class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('tickets.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
-                                <span>Tiket Saya</span>
+                               class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('tickets.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                <span class="flex items-center gap-3">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <span>Tiket Saya</span>
+                                </span>
+                                @if (($counts['my_tickets'] ?? 0) > 0)
+                                    <x-badge variant="primary" size="sm">{{ $counts['my_tickets'] }}</x-badge>
+                                @endif
                             </a>
+
+                            @if (Route::has('feedback.index'))
+                                <a href="{{ route('feedback.index') }}"
+                                   class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('feedback.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                    <span class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                                        </svg>
+                                        <span>Beri Feedback</span>
+                                    </span>
+                                    @if (($counts['pending_feedback'] ?? 0) > 0)
+                                        <x-badge variant="primary" size="sm">{{ $counts['pending_feedback'] }}</x-badge>
+                                    @endif
+                                </a>
+                            @else
+                                <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
+                                    <span class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                                        </svg>
+                                        <span>Beri Feedback</span>
+                                    </span>
+                                    @if (($counts['pending_feedback'] ?? 0) > 0)
+                                        <x-badge variant="primary" size="sm">{{ $counts['pending_feedback'] }}</x-badge>
+                                    @endif
+                                </span>
+                            @endif
                         @endif
                     </nav>
                 </div>
@@ -164,9 +289,7 @@
                         </svg>
                     </button>
                     <span class="font-bold text-swiss-text">DigiFix</span>
-                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-swiss-chip text-swiss-primary">
-                        {{ $user->role->label() }}
-                    </span>
+                    <x-badge variant="chip">{{ $user->role->label() }}</x-badge>
                 </header>
 
                 <!-- Optional Breeze Header Slot -->
