@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Enums\TicketStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -102,6 +103,32 @@ class User extends Authenticatable
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    public function scopeWithActiveWorkloadCount(Builder $query): Builder
+    {
+        return $query->withCount([
+            'activeAssignments as active_tasks_count' => function (Builder $assignmentQuery): void {
+                $assignmentQuery->whereHas('ticket', function (Builder $ticketQuery): void {
+                    $ticketQuery->whereIn('status', [
+                        TicketStatus::DalamPengerjaan->value,
+                        TicketStatus::MenungguVerifikasi->value,
+                    ]);
+                });
+            },
+        ]);
+    }
+
+    public function activeWorkloadCount(): int
+    {
+        return $this->activeAssignments()
+            ->whereHas('ticket', function (Builder $ticketQuery): void {
+                $ticketQuery->whereIn('status', [
+                    TicketStatus::DalamPengerjaan->value,
+                    TicketStatus::MenungguVerifikasi->value,
+                ]);
+            })
+            ->count();
     }
 
     public function hasRole(Role $role): bool
