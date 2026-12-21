@@ -28,6 +28,8 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'role:pelapor'])->group(function () {
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
 });
 
 Route::middleware(['auth', 'role:teknisi'])
