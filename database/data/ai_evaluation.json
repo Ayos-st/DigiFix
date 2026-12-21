@@ -1,0 +1,322 @@
+[
+    {
+        "title": "AC menetes deras di atas rak switch utama",
+        "description": "Air kondensasi AC menetes langsung ke dekat kabel power dan rak switch utama sehingga berisiko korsleting serta melumpuhkan jaringan kantor.",
+        "category": "AC & Tata Udara",
+        "impact": "Tinggi",
+        "safety_risk": true,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Panel MCB utama mengeluarkan percikan api dan bau gosong",
+        "description": "Terlihat percikan api ringan dari panel distribusi listrik utama disertai bau kabel terbakar.",
+        "category": "Listrik & Penerangan",
+        "impact": "Tinggi",
+        "safety_risk": true,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Server utama dan router inti mati total",
+        "description": "Seluruh layanan aplikasi internal dan koneksi internet perusahaan terputus total sehingga operasional tidak dapat berjalan.",
+        "category": "IT & Perangkat",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Pipa air bersih pecah membanjiri dekat stop kontak lantai",
+        "description": "Pipa saluran air di bawah wastafel pecah dan genangan air sudah mendekati kotak stop kontak lantai.",
+        "category": "Plumbing/Sanitasi",
+        "impact": "Tinggi",
+        "safety_risk": true,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Panel kaca partisi retak besar dan rawan ambruk",
+        "description": "Kaca tempered partisi setinggi 2 meter retak memanjang dan bergetar setiap kali pintu di sebelahnya dibuka, membahayakan orang yang melintas.",
+        "category": "Furnitur/Ruangan",
+        "impact": "Tinggi",
+        "safety_risk": true,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "UPS ruang server berbunyi alarm terus dan suhu ruang melonjak 32C",
+        "description": "Pendingin ruang server mati total sementara UPS terus berbunyi alarm overheat sehingga perangkat inti terancam mati mendadak.",
+        "category": "AC & Tata Udara",
+        "impact": "Tinggi",
+        "safety_risk": true,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Stop kontak dinding meleleh dan berasap tipis",
+        "description": "Stop kontak di dekat meja kerja tampak meleleh dengan bau plastik terbakar saat perangkat dicolokkan.",
+        "category": "Listrik & Penerangan",
+        "impact": "Tinggi",
+        "safety_risk": true,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Rangka plafon gypsum melendut dan hampir jatuh di area akses",
+        "description": "Plafon di jalur evakuasi utama terlihat turun sekitar 10 cm akibat rembesan air dan berisiko menimpa karyawan.",
+        "category": "Furnitur/Ruangan",
+        "impact": "Tinggi",
+        "safety_risk": true,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Firewall inti mengalami kegagalan perangkat keras total",
+        "description": "Perangkat firewall utama tidak dapat booting sehingga akses VPN, email, dan seluruh sistem produksi kantor terhenti total.",
+        "category": "IT & Perangkat",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Saluran pembuangan toilet lantai atas bocor ke panel lampu bawah",
+        "description": "Air kotor merembes dari langit-langit tepat ke rumah lampu neon di lantai bawah hingga lampu berkedip keras.",
+        "category": "Plumbing/Sanitasi",
+        "impact": "Tinggi",
+        "safety_risk": true,
+        "expected_priority": "Kritis"
+    },
+    {
+        "title": "Switch jaringan satu divisi mati tidak menyala",
+        "description": "Switch distribusi untuk 15 komputer tim keuangan mati total sehingga seluruh tim tidak dapat mengakses jaringan lokal, namun divisi lain normal.",
+        "category": "IT & Perangkat",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Dua unit AC ruang kerja utama mati total saat jam operasional",
+        "description": "Kedua unit AC di area kerja terbuka mati sehingga suhu ruangan panas dan mengganggu konsentrasi kerja puluhan karyawan.",
+        "category": "AC & Tata Udara",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Lampu penerangan utama satu ruangan kerja padam semua",
+        "description": "Seluruh 8 titik lampu di ruangan kerja operasional padam setelah saklar ditekan, membuat ruangan gelap dan sulit bekerja.",
+        "category": "Listrik & Penerangan",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Seluruh kloset toilet pria tersumbat dan tidak bisa digunakan",
+        "description": "Saluran pembuangan utama toilet pria mampet total sehingga air tidak turun dan fasilitas sanitasi tidak dapat dipakai.",
+        "category": "Plumbing/Sanitasi",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Pintu akses utama ruang kerja macet tidak dapat dibuka",
+        "description": "Kunci mortise dan handle pintu utama ruang kerja macet total sehingga staf harus memutar lewat jalur samping yang sempit.",
+        "category": "Furnitur/Ruangan",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Printer multifungsi utama divisi mengalami error fuser",
+        "description": "Printer jaringan yang dipakai bersama untuk mencetak invoice dan dokumen harian menampilkan error kode fatal dan tidak bisa mencetak.",
+        "category": "IT & Perangkat",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Pompa pendorong air bersih pantry dan toilet lantai 2 mati",
+        "description": "Aliran air di seluruh keran pantry dan toilet lantai 2 berhenti total sejak pagi.",
+        "category": "Plumbing/Sanitasi",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "AC ruang rapat eksekutif mengeluarkan angin panas terus-menerus",
+        "description": "Kompresor AC ruang rapat utama tidak mau menyala sehingga ruangan pengap saat jadwal rapat klien sepanjang hari.",
+        "category": "AC & Tata Udara",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Jalur stop kontak meja kerja baris tengah mati semua",
+        "description": "Enam titik stop kontak di deretan meja kerja baris tengah kehilangan arus listrik sehingga komputer dan monitor tidak menyala.",
+        "category": "Listrik & Penerangan",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Meja konferensi utama patah penyangga tengahnya",
+        "description": "Penyangga besi bagian tengah meja rapat besar terlepas sehingga permukaan meja miring dan tidak layak dipakai presentasi klien.",
+        "category": "Furnitur/Ruangan",
+        "impact": "Tinggi",
+        "safety_risk": false,
+        "expected_priority": "Tinggi"
+    },
+    {
+        "title": "Kabel HDMI proyektor ruang rapat putus sinyal",
+        "description": "Tampilan layar proyektor sering hilang saat kabel HDMI tersentuh, masih bisa memakai fitur wireless casting sementara.",
+        "category": "IT & Perangkat",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Satu lampu downlight koridor berkedip",
+        "description": "Satu dari empat lampu di koridor sayap barat berkedip pelan, namun koridor tetap cukup terang dari lampu lainnya.",
+        "category": "Listrik & Penerangan",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "AC ruang kerja sisi jendela kurang dingin",
+        "description": "Suhu hembusan satu unit AC terasa kurang dingin dibanding unit lain di ruangan yang sama, kemungkinan perlu cuci filter.",
+        "category": "AC & Tata Udara",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Keran wastafel pantry menetes pelan saat ditutup",
+        "description": "Seal karet keran sudah aus sehingga air menetes perlahan ke dalam bak wastafel meskipun tuas sudah ditutup rapat.",
+        "category": "Plumbing/Sanitasi",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Engsel pintu ruang rapat kecil longgar",
+        "description": "Pintu agak turun saat ditutup sehingga perlu sedikit diangkat, tetapi masih dapat dikunci dan digunakan normal.",
+        "category": "Furnitur/Ruangan",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Scanner dokumen meja administrasi sering paper jam",
+        "description": "Roller penarik kertas scanner kadang menarik dua lembar sekaligus; staf masih bisa memindai per satu lembar secara manual.",
+        "category": "IT & Perangkat",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Hidrolik satu kursi kerja staf turun sendiri",
+        "description": "Tuas pengatur tinggi satu kursi kerja tidak menahan posisi duduk; masih tersedia kursi cadangan di gudang sementara waktu.",
+        "category": "Furnitur/Ruangan",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Exhaust fan toilet berbunyi berisik saat menyala",
+        "description": "Kipas ventilasi toilet masih berputar dan menyedot udara, namun menimbulkan suara dengung cukup keras.",
+        "category": "AC & Tata Udara",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Salah satu dari dua stop kontak meja resepsionis longgar",
+        "description": "Colokan terasa kurang kencang pada satu lubang stop kontak, lubang sebelahnya masih berfungsi normal untuk perangkat.",
+        "category": "Listrik & Penerangan",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Aliran pembuangan wastafel melambat",
+        "description": "Air di bak wastafel butuh waktu sekitar 20 detik untuk surut seluruhnya, kemungkinan ada sisa ampas kopi menyumbat saringan.",
+        "category": "Plumbing/Sanitasi",
+        "impact": "Sedang",
+        "safety_risk": false,
+        "expected_priority": "Sedang"
+    },
+    {
+        "title": "Cat dinding sudut ruang tunggu terkelupas ringan",
+        "description": "Cat tembok di area sudut bawah dekat meja majalah terkelupas sekitar 10 cm, murni masalah estetika.",
+        "category": "Furnitur/Ruangan",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Label penanda nomor port LAN di wallplate pudar",
+        "description": "Stiker label angka pada pelat dinding port jaringan pudar dan perlu dicetak ulang agar lebih rapi.",
+        "category": "IT & Perangkat",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Warna cover plastik saklar lampu menguning",
+        "description": "Bingkai plastik luar saklar lampu terlihat kusam dan menguning karena usia, fungsi saklar bekerja 100 persen normal.",
+        "category": "Listrik & Penerangan",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Remote AC dinding perlu penggantian baterai atau dudukan",
+        "description": "Dudukan plastik remote AC di dinding sedikit retak pada sudutnya; unit AC tetap dingin dan remote berfungsi normal.",
+        "category": "AC & Tata Udara",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Stiker petunjuk hemat air di cermin toilet mengelupas",
+        "description": "Stiker imbauan di sudut cermin sudah terkelupas sebagian dan terlihat kurang rapi.",
+        "category": "Plumbing/Sanitasi",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Laci meja kerja berdecit halus saat ditarik",
+        "description": "Rel laci arsip berbunyi decit ringan ketika dibuka penuh, tidak macet dan tetap bisa menampung berkas.",
+        "category": "Furnitur/Ruangan",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Penutup kabel meja komputer kurang rapi",
+        "description": "Klip pengikat kabel di bagian belakang meja kerja ada satu yang lepas sehingga kabel terlihat agak menggantung.",
+        "category": "IT & Perangkat",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Noda bekas air kering di sudut ubin pantry",
+        "description": "Terdapat bekas kerak air kering di nat keramik dekat tempat sampah yang perlu pembersihan berkala.",
+        "category": "Plumbing/Sanitasi",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Kisi-kisi penutup AC central berdebu di bagian luar",
+        "description": "Terlihat debu menempel pada kisi grill luar diffuser AC di langit-langit, aliran udara dingin masih sangat baik.",
+        "category": "AC & Tata Udara",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    },
+    {
+        "title": "Lampu indikator kecil pada saklar tidak menyala",
+        "description": "Lampu LED mini penanda posisi pada saklar dinding mati, tetapi lampu utama ruangan menyala dan mati dengan normal.",
+        "category": "Listrik & Penerangan",
+        "impact": "Rendah",
+        "safety_risk": false,
+        "expected_priority": "Rendah"
+    }
+]

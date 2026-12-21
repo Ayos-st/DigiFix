@@ -27,6 +27,6 @@ return [
         'provider' => env('AI_PROVIDER'),
         'model' => env('AI_MODEL'),
         'api_key' => env('AI_API_KEY'),
-        'timeout_seconds' => (int) env('AI_TIMEOUT', 8),
+        'timeout_seconds' => max(1, (int) (env('AI_TIMEOUT') ?: 8)),
     ],
 ];
