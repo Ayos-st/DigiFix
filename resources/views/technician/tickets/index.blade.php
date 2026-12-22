@@ -224,10 +224,12 @@
 
                                 <div class="mt-4 flex items-center justify-between gap-2">
                                     <x-status-badge :status="$task->status" />
-                                    @if ($isSelected)
+                                    @if ($task->status === \App\Enums\TicketStatus::MenungguVerifikasi)
+                                        <span class="text-xs font-medium text-swiss-muted">
+                                            {{ $isSelected ? 'Sedang dibuka · Menunggu Admin' : 'Menunggu Admin' }}
+                                        </span>
+                                    @elseif ($isSelected)
                                         <span class="text-xs font-semibold text-swiss-primary">Sedang dibuka</span>
-                                    @elseif ($task->status === \App\Enums\TicketStatus::MenungguVerifikasi)
-                                        <span class="text-xs font-medium text-swiss-muted">Menunggu Admin</span>
                                     @else
                                         <span class="text-xs font-medium text-swiss-muted">Lihat detail</span>
                                     @endif
@@ -245,6 +247,9 @@
                                 $selectedTicket->location?->floor,
                             ]);
                             $detailLocation = $detailLocationParts !== [] ? implode(' · ', $detailLocationParts) : '-';
+                            $latestReturnLog = $selectedTicket->statusLogs
+                                ->filter(fn ($log) => $log->from_status === \App\Enums\TicketStatus::MenungguVerifikasi && $log->to_status === \App\Enums\TicketStatus::DalamPengerjaan)
+                                ->last();
                         @endphp
                         <section class="lg:col-span-7 bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-5">
                             <!-- Top Detail Header -->
@@ -338,29 +343,120 @@
                                 <x-status-badge :status="$selectedTicket->status" />
                             </div>
 
-                            <!-- Catatan Progres (Form diaktifkan pada Tahap 7) -->
-                            <div class="rounded-xl border border-dashed border-swiss-border p-4 space-y-2">
-                                <div class="text-xs font-semibold text-swiss-text">Catatan Tindakan &amp; Hasil Perbaikan</div>
-                                @if ($selectedTicket->workLogs->isNotEmpty())
-                                    <div class="space-y-2 pt-1">
+                            @if ($latestReturnLog)
+                                <div class="rounded-xl border border-priority-high-text/25 bg-priority-high-bg/60 p-4 space-y-1.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-priority-high-text">
+                                            Dikembalikan oleh Admin untuk Perbaikan Lanjutan
+                                        </span>
+                                        <span class="text-[11px] text-priority-high-text/80">
+                                            {{ $latestReturnLog->created_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-' }}
+                                            @if ($latestReturnLog->changedBy)
+                                                &middot; {{ $latestReturnLog->changedBy->name }}
+                                            @endif
+                                        </span>
+                                    </div>
+                                    <p class="text-sm text-swiss-text leading-relaxed whitespace-pre-line">{{ $latestReturnLog->note }}</p>
+                                </div>
+                            @endif
+
+                            @if ($selectedTicket->workLogs->isNotEmpty())
+                                <div class="space-y-2.5">
+                                    <div class="text-xs font-semibold text-swiss-muted">
+                                        Riwayat Catatan Progres ({{ $selectedTicket->workLogs->count() }})
+                                    </div>
+                                    <div class="space-y-2">
                                         @foreach ($selectedTicket->workLogs as $workLog)
-                                            <div class="rounded-lg bg-swiss-bg/50 border border-swiss-border/60 p-3 text-xs space-y-1">
+                                            <div class="rounded-xl bg-swiss-bg/50 border border-swiss-border/70 p-3.5 text-xs space-y-1.5">
                                                 <div class="flex items-center justify-between text-swiss-muted">
                                                     <span class="font-semibold text-swiss-text">{{ $workLog->technician?->name ?? 'Teknisi' }}</span>
                                                     <span>{{ $workLog->created_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-' }}</span>
                                                 </div>
-                                                <p class="text-swiss-text">{{ $workLog->work_description }}</p>
+                                                <p class="text-sm text-swiss-text leading-relaxed whitespace-pre-line">{{ $workLog->work_description }}</p>
                                                 @if ($workLog->result)
-                                                    <p class="text-swiss-muted"><span class="font-semibold text-swiss-text">Hasil:</span> {{ $workLog->result }}</p>
+                                                    <div class="text-xs text-swiss-muted pt-0.5">
+                                                        <span class="font-semibold text-swiss-text">Hasil Perbaikan:</span>
+                                                        <span class="whitespace-pre-line">{{ $workLog->result }}</span>
+                                                    </div>
                                                 @endif
                                             </div>
                                         @endforeach
                                     </div>
-                                @endif
-                                <p class="text-xs text-swiss-muted">
-                                    Form input catatan progres dan tombol ajukan verifikasi selesai tersedia pada tahap pengerjaan &amp; verifikasi (Tahap 7).
-                                </p>
-                            </div>
+                                </div>
+                            @endif
+
+                            @if ($selectedTicket->status === \App\Enums\TicketStatus::DalamPengerjaan)
+                                <!-- Form Catatan Tindakan & Hasil Perbaikan -->
+                                <form method="POST" action="{{ route('technician.tickets.work-logs.store', $selectedTicket) }}" class="space-y-4 pt-2 border-t border-swiss-border/60">
+                                    @csrf
+
+                                    <div>
+                                        <div class="text-sm font-bold text-swiss-text">Catatan Tindakan &amp; Hasil Perbaikan</div>
+                                        <p class="text-xs text-swiss-muted mt-0.5">
+                                            Catat progres pengerjaan Anda. Saat pekerjaan selesai, pastikan tindakan dan hasil perbaikan terisi sebelum mengajukan verifikasi.
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <label for="work_description" class="block text-xs font-semibold text-swiss-text mb-1.5">
+                                            Catatan Tindakan Perbaikan <span class="text-priority-critical-text">*</span>
+                                        </label>
+                                        <textarea
+                                            id="work_description"
+                                            name="work_description"
+                                            rows="3"
+                                            placeholder="Contoh: Mengganti adaptor switch 12V yang terbakar dan merapikan kabel patch panel..."
+                                            class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary"
+                                        >{{ old('work_description') }}</textarea>
+                                        <x-input-error :messages="$errors->get('work_description')" class="mt-1" />
+                                    </div>
+
+                                    <div>
+                                        <label for="work_result" class="block text-xs font-semibold text-swiss-text mb-1.5">
+                                            Hasil Perbaikan
+                                        </label>
+                                        <textarea
+                                            id="work_result"
+                                            name="result"
+                                            rows="2"
+                                            placeholder="Wajib diisi sebelum mengajukan verifikasi. Contoh: Seluruh port switch kembali aktif dan koneksi LAN stabil."
+                                            class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary"
+                                        >{{ old('result') }}</textarea>
+                                        <p class="text-[11px] text-swiss-muted mt-1">
+                                            Admin akan memeriksa catatan ini sebelum menandai tiket sebagai Selesai.
+                                        </p>
+                                        <x-input-error :messages="$errors->get('result')" class="mt-1" />
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+                                        <button
+                                            type="submit"
+                                            formaction="{{ route('technician.tickets.work-logs.store', $selectedTicket) }}"
+                                            class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-swiss-border bg-swiss-surface text-sm font-semibold text-swiss-text hover:bg-swiss-bg transition"
+                                        >
+                                            Simpan Catatan Progres
+                                        </button>
+
+                                        <button
+                                            type="submit"
+                                            formaction="{{ route('technician.tickets.request-verification', $selectedTicket) }}"
+                                            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-swiss-primary text-white text-sm font-semibold hover:bg-swiss-primary/90 transition"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            <span>Ajukan Verifikasi Selesai</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            @else
+                                <div class="rounded-xl border border-swiss-border/80 bg-swiss-chip/40 p-4 space-y-1">
+                                    <div class="text-xs font-bold text-swiss-primary">Menunggu Verifikasi Admin</div>
+                                    <p class="text-xs text-swiss-muted leading-relaxed">
+                                        Pengajuan penyelesaian pekerjaan telah dikirim. Admin akan meninjau catatan hasil perbaikan Anda sebelum menutup tiket.
+                                    </p>
+                                </div>
+                            @endif
                         </section>
                     @endif
                 </div>
