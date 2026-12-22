@@ -36,9 +36,9 @@ class UserSeeder extends Seeder
             ],
             [
                 'employee_code' => 'EMP-010',
-                'name' => 'Bimo',
-                'email' => 'bimo@digision.id',
-                'password' => 'bimo123',
+                'name' => 'Tinto',
+                'email' => 'tinto@digision.id',
+                'password' => 'tinto123',
                 'role' => Role::Teknisi,
                 'division_code' => 'DIV-OPR',
                 'specialization' => 'Plumbing, Furnitur & Jaringan',
