@@ -112,4 +112,36 @@ class TicketController extends Controller
             'categoryFilter' => $categoryFilter,
         ]);
     }
+
+    public function history(Request $request): View
+    {
+        Gate::authorize('viewAny', Ticket::class);
+
+        $user = $request->user();
+
+        $completedTickets = Ticket::query()
+            ->where('status', TicketStatus::Selesai->value)
+            ->whereHas('latestAssignment', fn ($query) => $query->where('technician_id', $user->id))
+            ->with([
+                'category',
+                'location',
+                'workLogs' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+                'feedback',
+            ])
+            ->orderByDesc('completed_at')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $completedThisMonthCount = Ticket::query()
+            ->where('status', TicketStatus::Selesai->value)
+            ->whereHas('latestAssignment', fn ($query) => $query->where('technician_id', $user->id))
+            ->whereBetween('completed_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->count();
+
+        return view('technician.history', [
+            'tickets' => $completedTickets,
+            'completedThisMonthCount' => $completedThisMonthCount,
+        ]);
+    }
 }

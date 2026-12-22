@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CategoryLocationController;
 use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Technician\DashboardController as TechnicianDashboardController;
 use App\Http\Controllers\Technician\TicketClaimController as TechnicianTicketClaimController;
@@ -36,6 +38,8 @@ Route::middleware(['auth', 'role:pelapor'])->group(function () {
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
     Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
     Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
+    Route::post('/tickets/{ticket}/feedback', [FeedbackController::class, 'store'])->name('tickets.feedback.store');
 });
 
 Route::middleware(['auth', 'role:teknisi'])
@@ -44,6 +48,7 @@ Route::middleware(['auth', 'role:teknisi'])
     ->group(function () {
         Route::get('/dashboard', [TechnicianDashboardController::class, 'index'])->name('dashboard');
         Route::get('/tickets', [TechnicianTicketController::class, 'index'])->name('tickets.index');
+        Route::get('/history', [TechnicianTicketController::class, 'history'])->name('history');
         Route::post('/tickets/{ticket}/claims', [TechnicianTicketClaimController::class, 'store'])->name('tickets.claims.store');
         Route::post('/tickets/{ticket}/work-logs', [TechnicianWorkLogController::class, 'store'])->name('tickets.work-logs.store');
         Route::post('/tickets/{ticket}/request-verification', [TechnicianWorkLogController::class, 'requestVerification'])->name('tickets.request-verification');
@@ -65,6 +70,8 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/verifications', [AdminVerificationController::class, 'index'])->name('verifications.index');
         Route::post('/tickets/{ticket}/verify', [AdminVerificationController::class, 'verify'])->name('tickets.verify');
+
+        Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics.index');
 
         Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
