@@ -8,11 +8,13 @@ use App\Http\Controllers\Admin\DivisionController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
+use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Technician\DashboardController as TechnicianDashboardController;
 use App\Http\Controllers\Technician\TicketClaimController as TechnicianTicketClaimController;
 use App\Http\Controllers\Technician\TicketController as TechnicianTicketController;
+use App\Http\Controllers\Technician\WorkLogController as TechnicianWorkLogController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +45,8 @@ Route::middleware(['auth', 'role:teknisi'])
         Route::get('/dashboard', [TechnicianDashboardController::class, 'index'])->name('dashboard');
         Route::get('/tickets', [TechnicianTicketController::class, 'index'])->name('tickets.index');
         Route::post('/tickets/{ticket}/claims', [TechnicianTicketClaimController::class, 'store'])->name('tickets.claims.store');
+        Route::post('/tickets/{ticket}/work-logs', [TechnicianWorkLogController::class, 'store'])->name('tickets.work-logs.store');
+        Route::post('/tickets/{ticket}/request-verification', [TechnicianWorkLogController::class, 'requestVerification'])->name('tickets.request-verification');
     });
 
 Route::middleware(['auth', 'role:admin'])
@@ -58,6 +62,9 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::post('/claims/{claim}/approve', [AdminClaimController::class, 'approve'])->name('claims.approve');
         Route::post('/claims/{claim}/reject', [AdminClaimController::class, 'reject'])->name('claims.reject');
+
+        Route::get('/verifications', [AdminVerificationController::class, 'index'])->name('verifications.index');
+        Route::post('/tickets/{ticket}/verify', [AdminVerificationController::class, 'verify'])->name('tickets.verify');
 
         Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
