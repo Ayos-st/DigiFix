@@ -147,7 +147,9 @@
                     <svg class="w-4 h-4 text-swiss-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
+                    <label for="search-input" class="sr-only">Cari karyawan</label>
                     <input
+                        id="search-input"
                         type="text"
                         name="search"
                         value="{{ $search }}"
@@ -156,7 +158,9 @@
                     />
                 </div>
                 <div class="flex items-center gap-2">
+                    <label for="role-filter" class="sr-only">Filter berdasarkan peran</label>
                     <select
+                        id="role-filter"
                         name="role"
                         onchange="this.form.submit()"
                         class="text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text px-3.5 py-2 focus:border-swiss-primary focus:ring-swiss-primary"

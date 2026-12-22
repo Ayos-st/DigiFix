@@ -401,7 +401,7 @@
                 class="w-full max-w-md bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4"
             >
                 <div class="flex items-start justify-between gap-3">
-                    <h3 class="text-base font-bold text-swiss-text" x-text="confirmTitle"></h3>
+                    <h3 class="text-base font-bold text-swiss-text" x-text="confirmTitle">Konfirmasi</h3>
                     <button
                         type="button"
                         @click="closeConfirm()"
