@@ -132,7 +132,6 @@
                         </td>
 
                         <td class="py-4 px-4 whitespace-nowrap align-middle">
-                            {{-- Teknisi hanya melihat final_priority; jangan tampilkan rekomendasi AI --}}
                             <x-priority-badge :priority="$ticket->final_priority" fallback="Belum ditetapkan" />
                         </td>
 

@@ -16,16 +16,11 @@
         ]);
         $locationLabel = $locationParts !== [] ? implode(' · ', $locationParts) : '-';
 
-        $aiAnalysis = $ticket->latestAiAnalysis;
         $canAssignManually = $ticket->final_priority !== null;
         $isAwaitingAssignment = $ticket->status === \App\Enums\TicketStatus::MenungguPenugasan
             && $ticket->activeAssignment === null;
 
-        $initialPriorityValue = old(
-            'final_priority',
-            $ticket->final_priority?->value ?? $ticket->ai_priority?->value ?? ''
-        );
-        $aiPriorityValue = $ticket->ai_priority?->value ?? '';
+        $selectedPriorityValue = old('final_priority', $ticket->final_priority?->value ?? '');
     @endphp
 
     <div class="space-y-6">
@@ -161,40 +156,7 @@
                             </div>
                         </div>
 
-                        <!-- Step 2: Analisis AI -->
-                        @if ($aiAnalysis)
-                            @php
-                                $aiSucceeded = $aiAnalysis->processing_status === 'success' && $aiAnalysis->recommended_priority !== null;
-                                $durationLabel = $aiAnalysis->duration_ms !== null
-                                    ? number_format($aiAnalysis->duration_ms / 1000, 1, ',', '.') . ' detik'
-                                    : null;
-                            @endphp
-                            <div class="flex items-start gap-3">
-                                <span class="mt-0.5 w-6 h-6 rounded-full {{ $aiSucceeded ? 'bg-swiss-chip text-swiss-primary' : 'bg-priority-high-bg text-priority-high-text' }} flex items-center justify-center shrink-0">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                                    </svg>
-                                </span>
-                                <div class="min-w-0 flex-1">
-                                    <div class="text-sm font-semibold text-swiss-text">
-                                        @if ($aiSucceeded)
-                                            Analisis AI Selesai (Rekomendasi: {{ $aiAnalysis->recommended_priority->label() }})
-                                        @else
-                                            Analisis AI Fallback ({{ ucfirst((string) $aiAnalysis->processing_status) }})
-                                        @endif
-                                    </div>
-                                    <div class="text-xs text-swiss-muted mt-0.5">
-                                        {{ $aiAnalysis->created_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-' }}
-                                        &middot; TicketPriorityAnalyzer
-                                        @if ($durationLabel)
-                                            ({{ $durationLabel }})
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-                        @endif
-
-                        <!-- Step 3..N: Status Logs -->
+                        <!-- Step 2..N: Status Logs -->
                         @foreach ($ticket->statusLogs as $log)
                             <div class="flex items-start gap-3">
                                 <span class="mt-0.5 w-6 h-6 rounded-full bg-status-done-bg text-status-done-text flex items-center justify-center shrink-0">
@@ -261,61 +223,17 @@
                 @endif
             </div>
 
-            <!-- Right Column: AI Analysis + Final Priority + Manual PIC Assignment (NO claim approval here) -->
+            <!-- Right Column: Final Priority + Manual PIC Assignment (NO claim approval here) -->
             <div class="lg:col-span-5 space-y-6">
-                <!-- Rekomendasi Prioritas AI & Penetapan Prioritas Final -->
-                <section
-                    x-data="{
-                        selectedPriority: @js($initialPriorityValue),
-                        aiPriority: @js($aiPriorityValue),
-                        get isOverride() {
-                            return Boolean(this.aiPriority && this.selectedPriority && this.selectedPriority !== this.aiPriority);
-                        }
-                    }"
-                    class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4"
-                >
+                <!-- Penetapan Prioritas Final -->
+                <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4">
                     <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-start gap-2.5">
-                            <span class="w-8 h-8 rounded-xl bg-swiss-chip text-swiss-primary flex items-center justify-center shrink-0">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                                </svg>
-                            </span>
-                            <div>
-                                <h2 class="text-base font-bold text-swiss-text leading-tight">Rekomendasi Prioritas AI</h2>
-                                <p class="text-xs text-swiss-muted mt-0.5">Keputusan final tetap di tangan Admin</p>
-                            </div>
+                        <div>
+                            <h2 class="text-base font-bold text-swiss-text leading-tight">Prioritas Final</h2>
+                            <p class="text-xs text-swiss-muted mt-0.5">Tetapkan prioritas tiket sebelum menugaskan teknisi</p>
                         </div>
 
-                        <x-priority-badge :priority="$ticket->ai_priority" fallback="Belum tersedia" />
-                    </div>
-
-                    <!-- Alasan Klasifikasi AI -->
-                    <div class="rounded-xl bg-swiss-bg/70 p-4 space-y-1.5">
-                        <div class="text-xs font-semibold text-swiss-muted">Alasan Klasifikasi AI</div>
-                        @if ($aiAnalysis && $aiAnalysis->processing_status === 'success' && $aiAnalysis->rationale)
-                            <p class="text-sm text-swiss-text leading-relaxed">{{ $aiAnalysis->rationale }}</p>
-                            @if ($aiAnalysis->provider || $aiAnalysis->model_name)
-                                <div class="pt-1 text-[11px] text-swiss-muted">
-                                    {{ trim(($aiAnalysis->provider ?? '') . ' · ' . ($aiAnalysis->model_name ?? ''), ' ·') }}
-                                    @if ($aiAnalysis->duration_ms !== null)
-                                        &middot; {{ number_format($aiAnalysis->duration_ms / 1000, 1, ',', '.') }} dtk
-                                    @endif
-                                </div>
-                            @endif
-                        @elseif ($aiAnalysis)
-                            <p class="text-sm text-swiss-muted leading-relaxed">
-                                Rekomendasi AI tidak tersedia (status: {{ $aiAnalysis->processing_status }}).
-                                @if ($aiAnalysis->error_message)
-                                    {{ $aiAnalysis->error_message }}
-                                @endif
-                                Silakan tetapkan prioritas final secara manual.
-                            </p>
-                        @else
-                            <p class="text-sm text-swiss-muted leading-relaxed">
-                                Belum ada hasil analisis AI untuk tiket ini. Silakan tetapkan prioritas final secara manual.
-                            </p>
-                        @endif
+                        <x-priority-badge :priority="$ticket->final_priority" fallback="Belum ditetapkan" />
                     </div>
 
                     <!-- Form Prioritas Final -->
@@ -330,36 +248,17 @@
                             <select
                                 id="final_priority"
                                 name="final_priority"
-                                x-model="selectedPriority"
                                 required
                                 class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text focus:border-swiss-primary focus:ring-swiss-primary"
                             >
                                 <option value="">-- Pilih Prioritas Final --</option>
                                 @foreach ($priorities as $priority)
-                                    <option value="{{ $priority->value }}">
-                                        {{ $priority->label() }}{{ $ticket->ai_priority === $priority ? ' (Sesuai Rekomendasi AI)' : '' }}
+                                    <option value="{{ $priority->value }}" @selected($selectedPriorityValue === $priority->value)>
+                                        {{ $priority->label() }}
                                     </option>
                                 @endforeach
                             </select>
                             <x-input-error :messages="$errors->get('final_priority')" class="mt-1" />
-                        </div>
-
-                        <div x-show="isOverride" x-cloak style="{{ ($ticket->ai_priority && $initialPriorityValue && $initialPriorityValue !== $aiPriorityValue) ? '' : 'display: none;' }}">
-                            <label for="priority_override_reason" class="block text-xs font-semibold text-swiss-text mb-1.5">
-                                Alasan Override Prioritas <span class="text-priority-critical-text">*</span>
-                            </label>
-                            <textarea
-                                id="priority_override_reason"
-                                name="priority_override_reason"
-                                rows="3"
-                                :required="isOverride"
-                                placeholder="Jelaskan alasan memilih prioritas yang berbeda dari rekomendasi AI..."
-                                class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary"
-                            >{{ old('priority_override_reason', $ticket->priority_override_reason) }}</textarea>
-                            <p class="text-[11px] text-swiss-muted mt-1">
-                                Wajib diisi karena prioritas final berbeda dari rekomendasi AI.
-                            </p>
-                            <x-input-error :messages="$errors->get('priority_override_reason')" class="mt-1" />
                         </div>
 
                         <button
@@ -374,12 +273,6 @@
                                 <span>Prioritas final tersimpan:</span>
                                 <x-priority-badge :priority="$ticket->final_priority" />
                             </div>
-                            @if ($ticket->priority_override_reason)
-                                <div class="text-xs text-swiss-muted bg-swiss-bg/60 rounded-lg px-3 py-2">
-                                    <span class="font-semibold text-swiss-text">Alasan Override:</span>
-                                    {{ $ticket->priority_override_reason }}
-                                </div>
-                            @endif
                         @endif
                     </form>
                 </section>

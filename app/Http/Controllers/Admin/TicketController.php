@@ -57,13 +57,7 @@ class TicketController extends Controller
                 $query->where('category_id', (int) $categoryFilter);
             })
             ->when($resolvedPriority !== null, function ($query) use ($resolvedPriority) {
-                $query->where(function ($subQuery) use ($resolvedPriority) {
-                    $subQuery->where('final_priority', $resolvedPriority->value)
-                        ->orWhere(function ($aiQuery) use ($resolvedPriority) {
-                            $aiQuery->whereNull('final_priority')
-                                ->where('ai_priority', $resolvedPriority->value);
-                        });
-                });
+                $query->where('final_priority', $resolvedPriority->value);
             })
             ->when($resolvedStatus !== null, function ($query) use ($resolvedStatus) {
                 $query->where('status', $resolvedStatus->value);
@@ -114,7 +108,6 @@ class TicketController extends Controller
             'category',
             'location',
             'reporter.division',
-            'latestAiAnalysis',
             'attachments',
             'activeAssignment.technician',
             'latestAssignment.technician',
@@ -143,13 +136,8 @@ class TicketController extends Controller
         $validated = $request->validated();
         $newPriority = Priority::from($validated['final_priority']);
 
-        $isOverride = $ticket->ai_priority !== null && $newPriority !== $ticket->ai_priority;
-
         $ticket->update([
             'final_priority' => $newPriority,
-            'priority_override_reason' => $isOverride
-                ? (string) $validated['priority_override_reason']
-                : null,
             'priority_set_at' => $ticket->priority_set_at ?? now(),
         ]);
 

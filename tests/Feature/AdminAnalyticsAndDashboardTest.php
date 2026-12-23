@@ -160,7 +160,7 @@ class AdminAnalyticsAndDashboardTest extends TestCase
 
         $base = now()->subDays(2);
 
-        // Waiting ticket with AI Kritis
+        // Waiting ticket with final_priority Kritis
         Ticket::create([
             'ticket_number' => 'TKT-2026-0401',
             'reported_by' => $siti->id,
@@ -170,8 +170,8 @@ class AdminAnalyticsAndDashboardTest extends TestCase
             'description' => 'Jaringan terputus.',
             'impact' => 'Tinggi',
             'safety_risk' => false,
-            'ai_priority' => Priority::Kritis,
-            'final_priority' => null,
+            'final_priority' => Priority::Kritis,
+            'priority_set_at' => $base->copy()->addMinutes(20),
             'status' => TicketStatus::MenungguPenugasan,
             'submitted_at' => $base,
         ]);
@@ -186,7 +186,6 @@ class AdminAnalyticsAndDashboardTest extends TestCase
             'description' => 'Air menetes.',
             'impact' => 'Tinggi',
             'safety_risk' => true,
-            'ai_priority' => Priority::Kritis,
             'final_priority' => Priority::Kritis,
             'priority_set_at' => $base->copy()->addMinutes(20),
             'status' => TicketStatus::DalamPengerjaan,
@@ -210,7 +209,6 @@ class AdminAnalyticsAndDashboardTest extends TestCase
             'description' => 'Paper jam.',
             'impact' => 'Sedang',
             'safety_risk' => false,
-            'ai_priority' => Priority::Sedang,
             'final_priority' => Priority::Sedang,
             'priority_set_at' => $base->copy()->addMinutes(10),
             'status' => TicketStatus::MenungguVerifikasi,
@@ -234,7 +232,6 @@ class AdminAnalyticsAndDashboardTest extends TestCase
             'description' => 'Tidak ada sinyal.',
             'impact' => 'Rendah',
             'safety_risk' => false,
-            'ai_priority' => Priority::Rendah,
             'final_priority' => Priority::Rendah,
             'priority_set_at' => $base->copy()->addMinutes(30),
             'status' => TicketStatus::Selesai,
@@ -271,7 +268,7 @@ class AdminAnalyticsAndDashboardTest extends TestCase
             ->assertSee('Dashboard Statistik & Analisis')
             ->assertDontSee('placeholder')
             ->assertSee('Perlu Tinjauan Admin')
-            ->assertSee('1 rekomendasi Kritis siap ditugaskan')
+            ->assertSee('1 prioritas Kritis siap ditugaskan')
             ->assertSee('Dalam Pengerjaan')
             ->assertSee('Ditangani oleh 1 teknisi aktif')
             ->assertSee('Menunggu Verifikasi')
@@ -282,7 +279,6 @@ class AdminAnalyticsAndDashboardTest extends TestCase
             ->assertSee('Beban Kerja Teknisi')
             ->assertSee('2 tugas aktif')
             ->assertSee('Tersedia')
-            ->assertSee('Akurasi persetujuan rekomendasi AI oleh Admin: 100%')
             ->assertSee('20 menit')
             ->assertSee('4,0 jam');
     }

@@ -287,7 +287,7 @@
                 <x-slot:head>
                     <th class="py-3.5 px-6">No. Tiket</th>
                     <th class="py-3.5 px-4">Laporan &amp; Pelapor</th>
-                    <th class="py-3.5 px-4">Prioritas (AI / Final)</th>
+                    <th class="py-3.5 px-4">Prioritas</th>
                     <th class="py-3.5 px-4">Teknisi</th>
                     <th class="py-3.5 px-4">Status</th>
                     <th class="py-3.5 px-6 text-right">Aksi</th>
@@ -320,13 +320,7 @@
                         </td>
 
                         <td class="py-4 px-4 whitespace-nowrap align-middle">
-                            @if ($ticket->final_priority !== null)
-                                <x-priority-badge :priority="$ticket->final_priority" prefix="Final:" />
-                            @elseif ($ticket->ai_priority !== null)
-                                <x-priority-badge :priority="$ticket->ai_priority" prefix="AI:" />
-                            @else
-                                <x-priority-badge :priority="null" fallback="Belum ditetapkan" />
-                            @endif
+                            <x-priority-badge :priority="$ticket->final_priority" fallback="Belum ditetapkan" />
                         </td>
 
                         <td class="py-4 px-4 whitespace-nowrap align-middle">

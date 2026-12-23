@@ -122,7 +122,7 @@ class TechnicianDashboardAndHistoryTest extends TestCase
             'assigned_at' => $base->copy()->addHour(),
         ]);
 
-        // Budi's pending claim (with AI priority Kritis that must NOT be displayed)
+        // Budi's pending claim
         $openForClaim = Ticket::create([
             'ticket_number' => 'TKT-2026-0503',
             'reported_by' => $pelapor->id,
@@ -132,7 +132,6 @@ class TechnicianDashboardAndHistoryTest extends TestCase
             'description' => 'Air menetes.',
             'impact' => 'Tinggi',
             'safety_risk' => true,
-            'ai_priority' => Priority::Kritis,
             'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
             'submitted_at' => $base,

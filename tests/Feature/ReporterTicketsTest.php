@@ -7,7 +7,6 @@ use App\Enums\TicketStatus;
 use App\Models\Division;
 use App\Models\Location;
 use App\Models\Ticket;
-use App\Models\TicketAiAnalysis;
 use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
 use App\Models\TicketCategory;
@@ -280,7 +279,7 @@ class ReporterTicketsTest extends TestCase
         $this->assertDatabaseCount('tickets', 0);
     }
 
-    public function test_reporter_can_view_own_ticket_detail_without_ai_analysis_and_cannot_view_others(): void
+    public function test_reporter_can_view_own_ticket_detail_and_cannot_view_others(): void
     {
         [$division, $category, $location] = $this->createMasterData();
         $pelapor1 = User::factory()->pelapor()->create(['division_id' => $division->id]);
@@ -297,19 +296,8 @@ class ReporterTicketsTest extends TestCase
             'description' => 'Air menetes di dekat kabel power.',
             'impact' => 'Tinggi',
             'safety_risk' => true,
-            'ai_priority' => Priority::Kritis,
             'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
-        ]);
-
-        TicketAiAnalysis::create([
-            'ticket_id' => $ticket->id,
-            'provider' => 'gemini',
-            'model_name' => 'gemini-flash',
-            'recommended_priority' => Priority::Kritis,
-            'rationale' => 'Alasan internal AI rahasia untuk Admin.',
-            'processing_status' => 'success',
-            'duration_ms' => 1200,
         ]);
 
         $this->actingAs($pelapor1)
@@ -318,8 +306,7 @@ class ReporterTicketsTest extends TestCase
             ->assertSee('TKT-2026-0042')
             ->assertSee('AC Ruang Server Bocor')
             ->assertSee('Menunggu Admin')
-            ->assertSee('Belum ditetapkan')
-            ->assertDontSee('Alasan internal AI rahasia untuk Admin.');
+            ->assertSee('Belum ditetapkan');
 
         $this->actingAs($pelapor2)
             ->get("/tickets/{$ticket->id}")

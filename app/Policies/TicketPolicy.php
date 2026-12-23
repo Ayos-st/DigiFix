@@ -60,11 +60,6 @@ class TicketPolicy
             && ! $ticket->activeAssignment()->exists();
     }
 
-    public function viewAiAnalysis(User $user, Ticket $ticket): bool
-    {
-        return $user->is_active && $user->isAdmin();
-    }
-
     public function setPriority(User $user, Ticket $ticket): bool
     {
         return $user->is_active && $user->isAdmin();

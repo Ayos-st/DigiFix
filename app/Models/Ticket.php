@@ -22,9 +22,7 @@ class Ticket extends Model
         'description',
         'impact',
         'safety_risk',
-        'ai_priority',
         'final_priority',
-        'priority_override_reason',
         'priority_set_at',
         'status',
         'submitted_at',
@@ -35,7 +33,6 @@ class Ticket extends Model
     {
         return [
             'safety_risk' => 'boolean',
-            'ai_priority' => Priority::class,
             'final_priority' => Priority::class,
             'status' => TicketStatus::class,
             'priority_set_at' => 'datetime',
@@ -99,16 +96,6 @@ class Ticket extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'location_id');
-    }
-
-    public function aiAnalyses(): HasMany
-    {
-        return $this->hasMany(TicketAiAnalysis::class);
-    }
-
-    public function latestAiAnalysis(): HasOne
-    {
-        return $this->hasOne(TicketAiAnalysis::class)->latestOfMany();
     }
 
     public function claims(): HasMany

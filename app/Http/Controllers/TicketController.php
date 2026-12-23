@@ -9,7 +9,6 @@ use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\TicketCategory;
 use App\Models\TicketStatusLog;
-use App\Services\TicketPriorityAnalyzer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +61,7 @@ class TicketController extends Controller
         ]);
     }
 
-    public function store(StoreTicketRequest $request, TicketPriorityAnalyzer $analyzer): RedirectResponse
+    public function store(StoreTicketRequest $request): RedirectResponse
     {
         Gate::authorize('create', Ticket::class);
 
@@ -122,9 +121,6 @@ class TicketController extends Controller
 
             throw $exception;
         }
-
-        // Analyze priority after ticket persistence so AI failures never block submission.
-        $analyzer->analyzeTicket($ticket);
 
         return redirect()
             ->route('tickets.index')

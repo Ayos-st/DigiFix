@@ -33,9 +33,9 @@ class DashboardMetricsService
             ->where('status', TicketStatus::MenungguPenugasan->value)
             ->count();
 
-        $waitingAssignmentCriticalAiCount = Ticket::query()
+        $waitingAssignmentCriticalCount = Ticket::query()
             ->where('status', TicketStatus::MenungguPenugasan->value)
-            ->where('ai_priority', Priority::Kritis->value)
+            ->where('final_priority', Priority::Kritis->value)
             ->count();
 
         $inProgressCount = Ticket::query()
@@ -59,7 +59,7 @@ class DashboardMetricsService
 
         $satisfaction = $this->feedbackAnalyticsService->getSatisfactionAnalytics($resolvedPeriod['key']);
 
-        // Period-scoped tickets for distributions, priority composition, AI approval accuracy, and response times
+        // Period-scoped tickets for distributions, priority composition, and response times
         $periodTickets = Ticket::query()
             ->when($start !== null && $end !== null, function ($query) use ($start, $end): void {
                 $query->whereBetween('submitted_at', [$start, $end]);
@@ -67,7 +67,6 @@ class DashboardMetricsService
             ->get([
                 'id',
                 'category_id',
-                'ai_priority',
                 'final_priority',
                 'priority_set_at',
                 'submitted_at',
@@ -106,18 +105,6 @@ class DashboardMetricsService
 
             return [$priority->value => $count];
         })->all();
-
-        // AI recommendation approval accuracy: (final_priority = ai_priority / tickets having both) * 100%
-        $ticketsWithBothPriorities = $periodTickets->filter(
-            fn (Ticket $ticket) => $ticket->ai_priority !== null && $ticket->final_priority !== null
-        );
-        $aiBothCount = $ticketsWithBothPriorities->count();
-        $aiMatchedCount = $ticketsWithBothPriorities
-            ->filter(fn (Ticket $ticket) => $ticket->ai_priority === $ticket->final_priority)
-            ->count();
-        $aiAccuracyPercentage = $aiBothCount > 0
-            ? round(($aiMatchedCount / $aiBothCount) * 100, 1)
-            : null;
 
         // Average initial admin response time: avg(priority_set_at - submitted_at) in minutes
         $responseMinutes = $periodTickets
@@ -170,7 +157,7 @@ class DashboardMetricsService
             'period' => $resolvedPeriod,
             'cards' => [
                 'waiting_assignment' => $waitingAssignmentCount,
-                'waiting_assignment_critical_ai' => $waitingAssignmentCriticalAiCount,
+                'waiting_assignment_critical' => $waitingAssignmentCriticalCount,
                 'in_progress' => $inProgressCount,
                 'in_progress_active_technicians' => $activeTechniciansWithTasksCount,
                 'waiting_verification' => $waitingVerificationCount,
@@ -180,9 +167,6 @@ class DashboardMetricsService
             'category_distribution' => $categoryDistribution,
             'total_period_tickets' => $totalPeriodTickets,
             'priority_composition' => $priorityComposition,
-            'ai_accuracy_percentage' => $aiAccuracyPercentage,
-            'ai_matched_count' => $aiMatchedCount,
-            'ai_compared_count' => $aiBothCount,
             'avg_initial_response_minutes' => $avgInitialResponseMinutes,
             'avg_total_completion_hours' => $avgTotalCompletionHours,
             'technicians_workload' => $techniciansWorkload,

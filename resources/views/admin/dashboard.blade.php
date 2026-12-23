@@ -4,11 +4,6 @@
         $satisfactionAvg = $cards['satisfaction_average'];
         $satisfactionDisplay = $satisfactionAvg !== null ? number_format($satisfactionAvg, 1, ',', '.') : '-';
 
-        $aiAccuracy = $metrics['ai_accuracy_percentage'];
-        $aiAccuracyDisplay = $aiAccuracy !== null
-            ? rtrim(rtrim(number_format($aiAccuracy, 1, ',', '.'), '0'), ',') . '%'
-            : null;
-
         $initialResponseMinutes = $metrics['avg_initial_response_minutes'];
         if ($initialResponseMinutes === null) {
             $initialResponseDisplay = '-';
@@ -89,7 +84,7 @@
                 </div>
                 <div class="text-3xl font-bold text-swiss-text">{{ $cards['waiting_assignment'] }}</div>
                 <p class="text-xs text-swiss-muted">
-                    {{ $cards['waiting_assignment_critical_ai'] }} rekomendasi Kritis siap ditugaskan
+                    {{ $cards['waiting_assignment_critical'] }} prioritas Kritis siap ditugaskan
                 </p>
             </div>
 
@@ -237,11 +232,7 @@
                 <div>
                     <h2 class="text-base font-bold text-swiss-text">Komposisi Prioritas Final</h2>
                     <p class="text-xs text-swiss-muted mt-0.5">
-                        @if ($aiAccuracyDisplay !== null)
-                            Akurasi persetujuan rekomendasi AI oleh Admin: {{ $aiAccuracyDisplay }}
-                        @else
-                            Belum ada tiket dengan perbandingan prioritas AI dan final pada periode ini
-                        @endif
+                        Distribusi prioritas final tiket pada {{ mb_strtolower($metrics['period']['label']) }}
                     </p>
                 </div>
 

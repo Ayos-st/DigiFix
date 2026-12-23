@@ -10,7 +10,6 @@ use App\Models\Division;
 use App\Models\Feedback;
 use App\Models\Location;
 use App\Models\Ticket;
-use App\Models\TicketAiAnalysis;
 use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
 use App\Models\TicketCategory;
@@ -28,7 +27,7 @@ class DatabaseSchemaAndSeedTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_all_twelve_tables_exist(): void
+    public function test_all_eleven_tables_exist_and_ai_schema_is_removed(): void
     {
         $tables = [
             'divisions',
@@ -36,7 +35,6 @@ class DatabaseSchemaAndSeedTest extends TestCase
             'ticket_categories',
             'locations',
             'tickets',
-            'ticket_ai_analyses',
             'ticket_claims',
             'ticket_assignments',
             'ticket_status_logs',
@@ -48,6 +46,10 @@ class DatabaseSchemaAndSeedTest extends TestCase
         foreach ($tables as $table) {
             $this->assertTrue(Schema::hasTable($table), "Table {$table} should exist.");
         }
+
+        $this->assertFalse(Schema::hasTable('ticket_ai_analyses'));
+        $this->assertFalse(Schema::hasColumn('tickets', 'ai_priority'));
+        $this->assertFalse(Schema::hasColumn('tickets', 'priority_override_reason'));
     }
 
     public function test_seeders_populate_consistent_master_data_and_users(): void
@@ -99,22 +101,11 @@ class DatabaseSchemaAndSeedTest extends TestCase
             'description' => 'Air menetes di dekat rak server.',
             'impact' => 'Tinggi',
             'safety_risk' => true,
-            'ai_priority' => Priority::Kritis,
             'final_priority' => Priority::Kritis,
             'priority_set_at' => now(),
             'status' => TicketStatus::Selesai,
             'submitted_at' => now()->subHours(3),
             'completed_at' => now(),
-        ]);
-
-        TicketAiAnalysis::create([
-            'ticket_id' => $ticket->id,
-            'provider' => 'test',
-            'model_name' => 'test-model',
-            'recommended_priority' => Priority::Kritis,
-            'rationale' => 'Risiko korsleting di ruang server.',
-            'processing_status' => 'success',
-            'duration_ms' => 420,
         ]);
 
         TicketClaim::create([
@@ -170,13 +161,11 @@ class DatabaseSchemaAndSeedTest extends TestCase
 
         $ticket->refresh();
 
-        $this->assertSame(Priority::Kritis, $ticket->ai_priority);
         $this->assertSame(Priority::Kritis, $ticket->final_priority);
         $this->assertSame(TicketStatus::Selesai, $ticket->status);
         $this->assertSame($reporter->id, $ticket->reporter->id);
         $this->assertSame($category->id, $ticket->category->id);
         $this->assertSame($location->id, $ticket->location->id);
-        $this->assertCount(1, $ticket->aiAnalyses);
         $this->assertSame(ClaimStatus::Approved, $ticket->claims->first()->status);
         $this->assertCount(1, $ticket->assignments);
         $this->assertCount(1, $ticket->statusLogs);

@@ -8,15 +8,12 @@ use App\Enums\TicketStatus;
 use App\Models\Division;
 use App\Models\Location;
 use App\Models\Ticket;
-use App\Models\TicketAiAnalysis;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
 use App\Models\TicketClaim;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class UatLifecycleAndEdgeCasesTest extends TestCase
@@ -86,20 +83,9 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_uat_06_ai_timeout_allows_manual_priority_and_assignment_by_admin(): void
+    public function test_uat_06_reporter_submits_ticket_and_admin_sets_priority_and_assigns_manually(): void
     {
         $this->seed(DatabaseSeeder::class);
-
-        config([
-            'digifix.ai.provider' => 'gemini',
-            'digifix.ai.model' => 'gemini-3.5-flash-lite',
-            'digifix.ai.api_key' => 'fake-key',
-            'digifix.ai.timeout_seconds' => 8,
-        ]);
-
-        Http::fake(function () {
-            throw new ConnectionException('Connection timed out after 8000 milliseconds');
-        });
 
         $admin = User::where('email', 'ilham@digision.id')->firstOrFail();
         $tinto = User::where('email', 'tinto@digision.id')->firstOrFail();
@@ -119,14 +105,12 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             ->assertRedirect(route('tickets.index'));
 
         $ticket = Ticket::where('title', 'Pipa Pantry Bocor Deras')->firstOrFail();
-        $this->assertNull($ticket->ai_priority);
-        $this->assertSame('timeout', $ticket->latestAiAnalysis->processing_status);
+        $this->assertNull($ticket->final_priority);
 
-        // Admin sets final priority manually without override reason because ai_priority is null
+        // Admin sets final priority manually
         $this->actingAs($admin)
             ->patch("/admin/tickets/{$ticket->id}/priority", [
                 'final_priority' => Priority::Tinggi->value,
-                'priority_override_reason' => '',
             ])
             ->assertRedirect(route('admin.tickets.show', $ticket));
 
@@ -165,7 +149,6 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             'description' => 'Tidak menyala.',
             'impact' => 'Tinggi',
             'safety_risk' => false,
-            'ai_priority' => Priority::Tinggi,
             'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
             'submitted_at' => now(),
@@ -239,26 +222,6 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        config([
-            'digifix.ai.provider' => 'gemini',
-            'digifix.ai.model' => 'gemini-3.5-flash-lite',
-            'digifix.ai.api_key' => 'demo-key',
-            'digifix.ai.timeout_seconds' => 8,
-        ]);
-
-        Http::fake([
-            'https://generativelanguage.googleapis.com/*' => Http::response([
-                'candidates' => [[
-                    'content' => ['parts' => [[
-                        'text' => json_encode([
-                            'priority' => 'Kritis',
-                            'rationale' => 'Risiko korsleting pada ruang server.',
-                        ]),
-                    ]]],
-                ]],
-            ], 200),
-        ]);
-
         $ilham = User::where('email', 'ilham@digision.id')->firstOrFail();
         $farhan = User::where('email', 'farhan@digision.id')->firstOrFail();
         $tinto = User::where('email', 'tinto@digision.id')->firstOrFail();
@@ -279,7 +242,6 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             ->assertRedirect(route('tickets.index'));
 
         $ticket = Ticket::firstOrFail();
-        $this->assertSame(Priority::Kritis, $ticket->ai_priority);
         $this->assertSame(TicketStatus::MenungguPenugasan, $ticket->status);
 
         // 2. Farhan & Tinto claim the ticket
@@ -344,8 +306,7 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
         $this->actingAs($ilham)
             ->get('/admin/dashboard')
             ->assertOk()
-            ->assertSee('4,8')
-            ->assertSee('Akurasi persetujuan rekomendasi AI oleh Admin: 100%');
+            ->assertSee('4,8');
 
         $this->actingAs($ilham)
             ->get('/admin/analytics')

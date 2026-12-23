@@ -8,7 +8,6 @@ use App\Enums\TicketStatus;
 use App\Models\Division;
 use App\Models\Location;
 use App\Models\Ticket;
-use App\Models\TicketAiAnalysis;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
 use App\Models\TicketClaim;
@@ -164,7 +163,6 @@ class TicketClaimAndAssignmentTest extends TestCase
             'description' => 'Unit tidak menyala.',
             'impact' => 'Tinggi',
             'safety_risk' => false,
-            'ai_priority' => Priority::Tinggi,
             'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
         ]);
@@ -202,7 +200,7 @@ class TicketClaimAndAssignmentTest extends TestCase
         $this->assertDatabaseCount('ticket_assignments', 0);
     }
 
-    public function test_admin_can_set_and_override_final_priority_with_required_reason_and_priority_set_at(): void
+    public function test_admin_can_set_and_update_final_priority_and_preserve_initial_priority_set_at(): void
     {
         [$admin, , , $pelapor, $categoryAc, , $location] = $this->seedContext();
 
@@ -215,38 +213,23 @@ class TicketClaimAndAssignmentTest extends TestCase
             'description' => 'Filter kotor.',
             'impact' => 'Sedang',
             'safety_risk' => false,
-            'ai_priority' => Priority::Sedang,
             'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
         ]);
 
-        // Override ai_priority without reason -> validation error
-        $this->actingAs($admin)
-            ->from("/admin/tickets/{$ticket->id}")
-            ->patch("/admin/tickets/{$ticket->id}/priority", [
-                'final_priority' => Priority::Tinggi->value,
-                'priority_override_reason' => '',
-            ])
-            ->assertRedirect("/admin/tickets/{$ticket->id}")
-            ->assertSessionHasErrors('priority_override_reason');
-
-        $this->assertNull($ticket->refresh()->priority_set_at);
-
-        // Override with reason -> succeeds and sets priority_set_at
+        // Set final priority without any override reason -> succeeds and sets priority_set_at
         $this->actingAs($admin)
             ->patch("/admin/tickets/{$ticket->id}/priority", [
                 'final_priority' => Priority::Tinggi->value,
-                'priority_override_reason' => 'Ruangan akan dipakai rapat direksi.',
             ])
             ->assertRedirect(route('admin.tickets.show', $ticket));
 
         $ticket->refresh();
         $this->assertSame(Priority::Tinggi, $ticket->final_priority);
-        $this->assertSame('Ruangan akan dipakai rapat direksi.', $ticket->priority_override_reason);
         $this->assertNotNull($ticket->priority_set_at);
         $initialPrioritySetAt = $ticket->priority_set_at->toIso8601String();
 
-        // Subsequent update matching AI clears override reason and preserves initial priority_set_at
+        // Subsequent update changes final_priority and preserves initial priority_set_at
         $this->travel(5)->minutes();
         $this->actingAs($admin)
             ->patch("/admin/tickets/{$ticket->id}/priority", [
@@ -256,7 +239,6 @@ class TicketClaimAndAssignmentTest extends TestCase
 
         $ticket->refresh();
         $this->assertSame(Priority::Sedang, $ticket->final_priority);
-        $this->assertNull($ticket->priority_override_reason);
         $this->assertSame($initialPrioritySetAt, $ticket->priority_set_at->toIso8601String());
     }
 
@@ -273,7 +255,6 @@ class TicketClaimAndAssignmentTest extends TestCase
             'description' => 'Butuh perbaikan segera.',
             'impact' => 'Tinggi',
             'safety_risk' => true,
-            'ai_priority' => Priority::Kritis,
             'final_priority' => Priority::Kritis,
             'priority_set_at' => now(),
             'status' => TicketStatus::MenungguPenugasan,
@@ -436,7 +417,7 @@ class TicketClaimAndAssignmentTest extends TestCase
         $this->actingAs($pelapor)->post("/admin/tickets/{$ticket->id}/assign", ['technician_id' => $bimo->id])->assertForbidden();
     }
 
-    public function test_technician_ui_hides_ai_priority_and_renders_open_and_master_detail_views(): void
+    public function test_technician_ui_renders_open_and_master_detail_views(): void
     {
         [$admin, $farhan, , $pelapor, $categoryAc, $categoryIt, $location] = $this->seedContext();
 
@@ -449,21 +430,9 @@ class TicketClaimAndAssignmentTest extends TestCase
             'description' => 'Tidak ada tampilan sama sekali.',
             'impact' => 'Sedang',
             'safety_risk' => false,
-            'ai_priority' => Priority::Kritis,
             'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
             'submitted_at' => now(),
-        ]);
-
-        TicketAiAnalysis::create([
-            'ticket_id' => $unclaimedOpen->id,
-            'provider' => 'openai',
-            'model_name' => 'gpt-4o-mini',
-            'recommended_priority' => Priority::Kritis,
-            'rationale' => 'Alasan AI rahasia yang tidak boleh dilihat teknisi.',
-            'processing_status' => 'success',
-            'duration_ms' => 1100,
-            'created_at' => now(),
         ]);
 
         $claimedOpen = Ticket::create([
@@ -475,7 +444,6 @@ class TicketClaimAndAssignmentTest extends TestCase
             'description' => 'Bunyi getar keras.',
             'impact' => 'Rendah',
             'safety_risk' => false,
-            'ai_priority' => Priority::Tinggi,
             'final_priority' => Priority::Sedang,
             'priority_set_at' => now(),
             'status' => TicketStatus::MenungguPenugasan,
@@ -498,7 +466,6 @@ class TicketClaimAndAssignmentTest extends TestCase
             'description' => 'Air menetes deras di dekat rak switch utama.',
             'impact' => 'Tinggi',
             'safety_risk' => true,
-            'ai_priority' => Priority::Rendah,
             'final_priority' => Priority::Kritis,
             'priority_set_at' => now(),
             'status' => TicketStatus::DalamPengerjaan,
@@ -512,7 +479,7 @@ class TicketClaimAndAssignmentTest extends TestCase
             'assigned_at' => now(),
         ]);
 
-        // Tab Tiket Terbuka: shows Terbuka + Ajukan Ambil Tiket, Diajukan Anda + Menunggu Persetujuan Admin, and never AI priority/rationale
+        // Tab Tiket Terbuka: shows Terbuka + Ajukan Ambil Tiket, Diajukan Anda + Menunggu Persetujuan Admin
         $this->actingAs($farhan)
             ->get('/technician/tickets?tab=terbuka')
             ->assertOk()
@@ -524,10 +491,9 @@ class TicketClaimAndAssignmentTest extends TestCase
             ->assertSee('AC Ruang Rapat Berisik')
             ->assertSee('Diajukan Anda')
             ->assertSee('Menunggu Persetujuan Admin')
-            ->assertDontSee('Alasan AI rahasia yang tidak boleh dilihat teknisi.')
             ->assertDontSee('Kritis');
 
-        // Tab Tugas Saya: master-detail shows complaint and read-only status label without AI recommendation
+        // Tab Tugas Saya: master-detail shows complaint and read-only status label
         $this->actingAs($farhan)
             ->get("/technician/tickets?tab=tugas-saya&ticket={$myTask->id}")
             ->assertOk()
@@ -536,11 +502,10 @@ class TicketClaimAndAssignmentTest extends TestCase
             ->assertSee('Air menetes deras di dekat rak switch utama.')
             ->assertSee('Status Pekerjaan')
             ->assertSee('Dalam Pengerjaan')
-            ->assertSee('Prioritas Final: Kritis')
-            ->assertDontSee('Rekomendasi Prioritas AI');
+            ->assertSee('Prioritas Final: Kritis');
     }
 
-    public function test_admin_ui_shows_ai_analysis_disabled_buttons_until_final_priority_is_set_and_workload(): void
+    public function test_admin_ui_shows_disabled_buttons_until_final_priority_is_set_and_workload(): void
     {
         [$admin, $farhan, , $pelapor, $categoryAc, , $location] = $this->seedContext();
 
@@ -575,21 +540,9 @@ class TicketClaimAndAssignmentTest extends TestCase
             'description' => 'Tercium bau hangus dari panel.',
             'impact' => 'Tinggi',
             'safety_risk' => true,
-            'ai_priority' => Priority::Kritis,
             'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
             'submitted_at' => now(),
-        ]);
-
-        TicketAiAnalysis::create([
-            'ticket_id' => $ticket->id,
-            'provider' => 'openai',
-            'model_name' => 'gpt-4o-mini',
-            'recommended_priority' => Priority::Kritis,
-            'rationale' => 'Risiko kebakaran listrik pada panel utama.',
-            'processing_status' => 'success',
-            'duration_ms' => 1400,
-            'created_at' => now(),
         ]);
 
         TicketClaim::create([
@@ -599,13 +552,13 @@ class TicketClaimAndAssignmentTest extends TestCase
             'created_at' => now(),
         ]);
 
-        // Tab Semua Tiket: shows pending claim indicator and AI priority badge
+        // Tab Semua Tiket: shows pending claim indicator and Belum ditetapkan badge
         $this->actingAs($admin)
             ->get('/admin/tickets?tab=semua')
             ->assertOk()
             ->assertSee('Semua Tiket Laporan')
             ->assertSee('1 pengaju menunggu')
-            ->assertSee('AI: Kritis')
+            ->assertSee('Belum ditetapkan')
             ->assertSee('Tinjau & Tugaskan');
 
         // Tab Permintaan Teknisi: shows workload and disabled Setujui sebagai Teknisi with required notice
@@ -617,12 +570,11 @@ class TicketClaimAndAssignmentTest extends TestCase
             ->assertSee('Tetapkan prioritas final terlebih dahulu')
             ->assertSee('disabled');
 
-        // Detail Tiket: shows AI analysis + rationale, manual assign disabled, and NO Setujui sebagai Teknisi button
+        // Detail Tiket: shows manual priority form, manual assign disabled, and NO Setujui sebagai Teknisi button
         $this->actingAs($admin)
             ->get("/admin/tickets/{$ticket->id}")
             ->assertOk()
-            ->assertSee('Rekomendasi Prioritas AI')
-            ->assertSee('Risiko kebakaran listrik pada panel utama.')
+            ->assertSee('Prioritas Final')
             ->assertSee('Simpan Prioritas Final')
             ->assertSee('Tugaskan Teknisi')
             ->assertSee('Tetapkan prioritas final terlebih dahulu')

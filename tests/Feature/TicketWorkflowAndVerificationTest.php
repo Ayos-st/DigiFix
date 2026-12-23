@@ -61,7 +61,6 @@ class TicketWorkflowAndVerificationTest extends TestCase
             'description' => 'Lampu TL di koridor berkedip sejak pagi.',
             'impact' => 'Sedang',
             'safety_risk' => false,
-            'ai_priority' => Priority::Sedang,
             'final_priority' => Priority::Sedang,
             'priority_set_at' => now(),
             'status' => TicketStatus::DalamPengerjaan,

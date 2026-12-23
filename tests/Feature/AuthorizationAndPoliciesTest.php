@@ -122,12 +122,9 @@ class AuthorizationAndPoliciesTest extends TestCase
         $this->assertFalse(Gate::forUser($pelapor2)->allows('view', $openTicket));
         $this->assertTrue(Gate::forUser($teknisi1)->allows('view', $openTicket));
 
-        // Claim & AI & Priority & Assign
+        // Claim, Priority & Assign
         $this->assertTrue(Gate::forUser($teknisi1)->allows('claim', $openTicket));
         $this->assertFalse(Gate::forUser($pelapor1)->allows('claim', $openTicket));
-        $this->assertTrue(Gate::forUser($admin)->allows('viewAiAnalysis', $openTicket));
-        $this->assertFalse(Gate::forUser($teknisi1)->allows('viewAiAnalysis', $openTicket));
-        $this->assertFalse(Gate::forUser($pelapor1)->allows('viewAiAnalysis', $openTicket));
         $this->assertTrue(Gate::forUser($admin)->allows('setPriority', $openTicket));
         $this->assertFalse(Gate::forUser($teknisi1)->allows('setPriority', $openTicket));
         $this->assertTrue(Gate::forUser($admin)->allows('assign', $openTicket));
