@@ -126,6 +126,9 @@ class AuthorizationAndPoliciesTest extends TestCase
         $this->assertTrue(Gate::forUser($admin)->allows('setPriority', $openTicket));
         $this->assertFalse(Gate::forUser($teknisi1)->allows('setPriority', $openTicket));
         $this->assertTrue(Gate::forUser($admin)->allows('assign', $openTicket));
+        $this->assertTrue(Gate::forUser($admin)->allows('reject', $openTicket));
+        $this->assertFalse(Gate::forUser($teknisi1)->allows('reject', $openTicket));
+        $this->assertFalse(Gate::forUser($pelapor1)->allows('reject', $openTicket));
 
         // Assign to teknisi1 and move to DalamPengerjaan
         $openTicket->update(['status' => TicketStatus::DalamPengerjaan]);

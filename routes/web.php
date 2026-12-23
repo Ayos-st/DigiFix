@@ -66,6 +66,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/tickets/{ticket}', [AdminTicketController::class, 'show'])->name('tickets.show');
         Route::patch('/tickets/{ticket}/priority', [AdminTicketController::class, 'updatePriority'])->name('tickets.priority.update');
         Route::post('/tickets/{ticket}/assign', [AdminTicketController::class, 'assign'])->name('tickets.assign');
+        Route::post('/tickets/{ticket}/reject', [AdminTicketController::class, 'reject'])->name('tickets.reject');
 
         Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics.index');
 

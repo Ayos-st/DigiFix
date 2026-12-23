@@ -67,6 +67,11 @@ class TicketPolicy
         return $user->is_active && $user->isAdmin();
     }
 
+    public function reject(User $user, Ticket $ticket): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
     public function updateProgress(User $user, Ticket $ticket): bool
     {
         return $user->is_active
