@@ -126,9 +126,13 @@ class TicketController extends Controller
             );
         } catch (HttpException $exception) {
             if ($exception->getStatusCode() === 422 && ! $request->expectsJson()) {
+                $message = $ticket->fresh()?->status === TicketStatus::Ditolak
+                    ? $exception->getMessage()
+                    : "Tiket {$ticket->ticket_number} sudah diambil oleh teknisi lain.";
+
                 return redirect()
                     ->route('technician.tickets.index', ['tab' => 'terbuka'])
-                    ->with('error', "Tiket {$ticket->ticket_number} sudah diambil oleh teknisi lain.");
+                    ->with('error', $message);
             }
 
             throw $exception;

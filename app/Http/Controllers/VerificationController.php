@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
 use App\Enums\TicketStatus;
-use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Services\TicketWorkflowService;
 use Illuminate\Http\RedirectResponse;
@@ -13,16 +12,16 @@ use Illuminate\View\View;
 
 class VerificationController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         Gate::authorize('viewAny', Ticket::class);
 
         $tickets = Ticket::query()
+            ->where('reported_by', $request->user()->id)
             ->where('status', TicketStatus::MenungguVerifikasi->value)
             ->with([
                 'category',
                 'location',
-                'reporter',
                 'activeAssignment.technician',
                 'latestAssignment.technician',
                 'workLogs' => fn ($query) => $query->with('technician')->orderBy('created_at')->orderBy('id'),
@@ -32,7 +31,7 @@ class VerificationController extends Controller
             ->orderBy('id')
             ->get();
 
-        return view('admin.verifications.index', [
+        return view('verifications.index', [
             'tickets' => $tickets,
         ]);
     }
@@ -52,7 +51,7 @@ class VerificationController extends Controller
 
         $workflowService->verifyTicket(
             ticket: $ticket,
-            admin: $request->user(),
+            reporter: $request->user(),
             decision: $validated['decision'],
             note: $validated['note'] ?? null,
         );
@@ -62,7 +61,7 @@ class VerificationController extends Controller
             : "Tiket {$ticket->ticket_number} dikembalikan ke Dalam Pengerjaan dengan catatan perbaikan.";
 
         return redirect()
-            ->route('admin.verifications.index')
+            ->route('verifications.index')
             ->with('success', $message);
     }
 }

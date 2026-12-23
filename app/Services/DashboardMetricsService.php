@@ -58,8 +58,9 @@ class DashboardMetricsService
 
         $satisfaction = $this->feedbackAnalyticsService->getSatisfactionAnalytics($resolvedPeriod['key']);
 
-        // Period-scoped tickets for distributions, priority composition, and response times
+        // Period-scoped tickets for distributions, priority composition, and response times (exclude Ditolak)
         $periodTickets = Ticket::query()
+            ->where('status', '!=', TicketStatus::Ditolak->value)
             ->when($start !== null && $end !== null, function ($query) use ($start, $end): void {
                 $query->whereBetween('submitted_at', [$start, $end]);
             })

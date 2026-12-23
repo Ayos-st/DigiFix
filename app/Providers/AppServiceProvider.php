@@ -44,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
                     'my_tickets' => Ticket::query()
                         ->where('reported_by', $user->id)
                         ->count(),
+                    'pending_verifications' => Ticket::query()
+                        ->where('reported_by', $user->id)
+                        ->where('status', TicketStatus::MenungguVerifikasi)
+                        ->count(),
                     'pending_feedback' => Ticket::query()
                         ->where('reported_by', $user->id)
                         ->where('status', TicketStatus::Selesai)
@@ -56,11 +60,7 @@ class AppServiceProvider extends ServiceProvider
                         ->whereHas('activeAssignment', fn ($query) => $query->where('technician_id', $user->id))
                         ->count(),
                 ],
-                $user->isAdmin() => [
-                    'pending_verifications' => Ticket::query()
-                        ->where('status', TicketStatus::MenungguVerifikasi)
-                        ->count(),
-                ],
+                $user->isAdmin() => [],
                 default => [],
             };
 

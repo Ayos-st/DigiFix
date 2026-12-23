@@ -135,6 +135,8 @@
                     <td class="py-4 px-4 whitespace-nowrap align-middle">
                         @if ($technician)
                             <span class="font-medium text-swiss-text">{{ $technician->name }}</span>
+                        @elseif ($ticket->status === \App\Enums\TicketStatus::Ditolak)
+                            <span class="text-swiss-muted">-</span>
                         @else
                             <span class="text-swiss-muted">Belum ditugaskan</span>
                         @endif
@@ -151,13 +153,6 @@
                                 class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
                             >
                                 Tinjau &amp; Tugaskan
-                            </a>
-                        @elseif ($ticket->status === \App\Enums\TicketStatus::MenungguVerifikasi && Route::has('admin.verifications.index'))
-                            <a
-                                href="{{ route('admin.verifications.index') }}"
-                                class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
-                            >
-                                Verifikasi
                             </a>
                         @else
                             <a

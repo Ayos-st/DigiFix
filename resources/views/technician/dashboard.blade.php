@@ -90,7 +90,7 @@
                 </div>
                 <div class="text-3xl font-bold text-swiss-text">{{ $cards['active_tasks_count'] }}</div>
                 <p class="text-xs text-swiss-muted">
-                    {{ $cards['waiting_verification_count'] }} menunggu verifikasi Admin
+                    {{ $cards['waiting_verification_count'] }} menunggu verifikasi pelapor
                 </p>
             </div>
 

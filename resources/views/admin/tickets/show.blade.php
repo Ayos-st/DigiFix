@@ -19,10 +19,33 @@
         $isAwaitingAssignment = $ticket->status === \App\Enums\TicketStatus::MenungguPenugasan
             && $ticket->activeAssignment === null;
 
+        $canReject = in_array($ticket->status, [
+            \App\Enums\TicketStatus::MenungguPenugasan,
+            \App\Enums\TicketStatus::DalamPengerjaan,
+        ], true);
+
+        $rejectionLog = $ticket->statusLogs
+            ->filter(fn ($log) => $log->to_status === \App\Enums\TicketStatus::Ditolak)
+            ->last();
+
+        $rejectModalInitiallyOpen = old('_modal') === 'reject-ticket' && $canReject;
+
         $selectedPriorityValue = old('final_priority', $ticket->final_priority?->value ?? '');
     @endphp
 
-    <div class="space-y-6">
+    <div
+        x-data="{
+            rejectModalOpen: @js($rejectModalInitiallyOpen),
+            openRejectModal() {
+                this.rejectModalOpen = true;
+            },
+            closeRejectModal() {
+                this.rejectModalOpen = false;
+            }
+        }"
+        @keydown.escape.window="closeRejectModal()"
+        class="space-y-6"
+    >
         <!-- Back Link & Title Header -->
         <div class="space-y-3">
             <a
@@ -35,12 +58,27 @@
                 <span>Kembali ke Daftar Tiket</span>
             </a>
 
-            <div class="flex flex-wrap items-center gap-3">
-                <span class="px-3 py-1 rounded-xl bg-swiss-surface border border-swiss-border text-sm font-semibold text-swiss-text">
-                    {{ $ticket->ticket_number }}
-                </span>
-                <h1 class="text-2xl font-bold text-swiss-text">{{ $ticket->title }}</h1>
-                <x-status-badge :status="$ticket->status" />
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="px-3 py-1 rounded-xl bg-swiss-surface border border-swiss-border text-sm font-semibold text-swiss-text">
+                        {{ $ticket->ticket_number }}
+                    </span>
+                    <h1 class="text-2xl font-bold text-swiss-text">{{ $ticket->title }}</h1>
+                    <x-status-badge :status="$ticket->status" />
+                </div>
+
+                @if ($canReject)
+                    <button
+                        type="button"
+                        @click="openRejectModal()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-priority-critical-text/30 bg-priority-critical-bg text-priority-critical-text text-xs font-semibold hover:bg-priority-critical-bg/80 transition shrink-0"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        <span>Tolak Tiket</span>
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -65,6 +103,13 @@
                                     &middot; {{ $ticket->reporter->division->name }}
                                 @endif
                             </div>
+                            @if ($ticket->reporter?->email)
+                                <div class="mt-0.5 text-xs text-swiss-muted">
+                                    <a href="mailto:{{ $ticket->reporter->email }}" class="text-swiss-primary hover:underline">
+                                        {{ $ticket->reporter->email }}
+                                    </a>
+                                </div>
+                            @endif
                         </div>
 
                         <div>
@@ -158,11 +203,19 @@
                         <!-- Step 2..N: Status Logs -->
                         @foreach ($ticket->statusLogs as $log)
                             <div class="flex items-start gap-3">
-                                <span class="mt-0.5 w-6 h-6 rounded-full bg-status-done-bg text-status-done-text flex items-center justify-center shrink-0">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </span>
+                                @if ($log->to_status === \App\Enums\TicketStatus::Ditolak)
+                                    <span class="mt-0.5 w-6 h-6 rounded-full bg-priority-critical-bg text-priority-critical-text flex items-center justify-center shrink-0">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </span>
+                                @else
+                                    <span class="mt-0.5 w-6 h-6 rounded-full bg-status-done-bg text-status-done-text flex items-center justify-center shrink-0">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </span>
+                                @endif
                                 <div class="min-w-0 flex-1">
                                     <div class="text-sm font-semibold text-swiss-text">{{ $log->to_status->label() }}</div>
                                     <div class="text-xs text-swiss-muted mt-0.5">
@@ -190,7 +243,7 @@
                                 </span>
                                 <div class="min-w-0 flex-1">
                                     <div class="text-sm font-semibold text-swiss-text">
-                                        {{ $ticket->final_priority === null ? 'Menunggu Keputusan Prioritas & Penugasan Admin' : 'Menunggu Penugasan Teknisi PIC' }}
+                                        Menunggu Penanganan Teknisi
                                     </div>
                                     <div class="text-xs text-swiss-muted mt-0.5">Tahap aktif saat ini</div>
                                 </div>
@@ -222,8 +275,31 @@
                 @endif
             </div>
 
-            <!-- Right Column: Final Priority + Manual PIC Assignment -->
+            <!-- Right Column: Rejection Summary (if rejected) + Final Priority + Manual PIC Assignment -->
             <div class="lg:col-span-5 space-y-6">
+                @if ($ticket->status === \App\Enums\TicketStatus::Ditolak)
+                    <section class="bg-priority-critical-bg/50 border border-priority-critical-text/20 rounded-2xl p-6 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="text-base font-bold text-priority-critical-text">Tiket Ditolak</h2>
+                            <x-status-badge :status="$ticket->status" />
+                        </div>
+                        @if ($rejectionLog)
+                            <div class="text-xs text-swiss-muted">
+                                Ditolak {{ $rejectionLog->created_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-' }}
+                                @if ($rejectionLog->changedBy)
+                                    &middot; Oleh {{ $rejectionLog->changedBy->name }}
+                                @endif
+                            </div>
+                            @if ($rejectionLog->note)
+                                <div class="rounded-xl bg-swiss-surface border border-priority-critical-text/20 p-3.5 space-y-1">
+                                    <div class="text-xs font-semibold text-priority-critical-text">Alasan Penolakan</div>
+                                    <p class="text-sm text-swiss-text leading-relaxed whitespace-pre-line">{{ $rejectionLog->note }}</p>
+                                </div>
+                            @endif
+                        @endif
+                    </section>
+                @endif
+
                 <!-- Penetapan Prioritas Final -->
                 <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4">
                     <div class="flex items-start justify-between gap-3">
@@ -368,5 +444,82 @@
                 </section>
             </div>
         </div>
+
+        @if ($canReject)
+            <!-- Modal Konfirmasi Tolak Tiket -->
+            <div
+                x-show="rejectModalOpen"
+                x-transition.opacity
+                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-swiss-text/50"
+                style="display: none;"
+            >
+                <div
+                    @click.outside="closeRejectModal()"
+                    class="w-full max-w-lg bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4"
+                >
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-swiss-text">Tolak Tiket</h3>
+                            <p class="text-xs text-swiss-muted mt-0.5">
+                                <span class="font-semibold text-swiss-text">{{ $ticket->ticket_number }}</span>
+                                &mdash;
+                                {{ $ticket->title }}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            @click="closeRejectModal()"
+                            aria-label="Tutup modal"
+                            class="text-swiss-muted hover:text-swiss-text text-xl leading-none p-1"
+                        >&times;</button>
+                    </div>
+
+                    <p class="text-sm text-swiss-muted leading-relaxed">
+                        Apakah Anda yakin ingin menolak tiket ini? Status tiket akan berubah menjadi <span class="font-semibold text-swiss-text">Ditolak</span>, penugasan teknisi aktif (jika ada) akan diakhiri, dan data tiket tetap tersimpan untuk riwayat pelapor.
+                    </p>
+
+                    <form method="POST" action="{{ route('admin.tickets.reject', $ticket) }}" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="_modal" value="reject-ticket" />
+
+                        <div>
+                            <label for="reject_note" class="block text-xs font-semibold text-swiss-text mb-1.5">
+                                Alasan Penolakan <span class="text-priority-critical-text">*</span>
+                            </label>
+                            <textarea
+                                id="reject_note"
+                                name="note"
+                                rows="4"
+                                required
+                                placeholder="Tuliskan alasan penolakan tiket secara jelas agar dapat dipahami oleh pelapor..."
+                                class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary"
+                            >{{ old('_modal') === 'reject-ticket' ? old('note') : '' }}</textarea>
+                            <p class="text-[11px] text-swiss-muted mt-1">
+                                Alasan ini wajib diisi dan akan ditampilkan kepada pelapor pada halaman detail tiket.
+                            </p>
+                            @if (old('_modal') === 'reject-ticket')
+                                <x-input-error :messages="$errors->get('note')" class="mt-1" />
+                            @endif
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                @click="closeRejectModal()"
+                                class="px-4 py-2 rounded-xl border border-swiss-border text-xs font-semibold text-swiss-text hover:bg-swiss-bg transition"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                class="px-4 py-2 rounded-xl bg-priority-critical-text text-white text-xs font-semibold hover:opacity-90 transition"
+                            >
+                                Ya, Tolak Tiket
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
     </div>
 </x-app-layout>

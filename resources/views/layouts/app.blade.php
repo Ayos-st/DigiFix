@@ -87,33 +87,6 @@
                                 </span>
                             @endif
 
-                            @if (Route::has('admin.verifications.index'))
-                                <a href="{{ route('admin.verifications.index') }}"
-                                   class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('admin.verifications.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
-                                    <span class="flex items-center gap-3">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                        <span>Verifikasi Selesai</span>
-                                    </span>
-                                    @if (($counts['pending_verifications'] ?? 0) > 0)
-                                        <x-badge variant="primary" size="sm">{{ $counts['pending_verifications'] }}</x-badge>
-                                    @endif
-                                </a>
-                            @else
-                                <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
-                                    <span class="flex items-center gap-3">
-                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                        <span>Verifikasi Selesai</span>
-                                    </span>
-                                    @if (($counts['pending_verifications'] ?? 0) > 0)
-                                        <x-badge variant="primary" size="sm">{{ $counts['pending_verifications'] }}</x-badge>
-                                    @endif
-                                </span>
-                            @endif
-
                             @if (Route::has('admin.analytics.index'))
                                 <a href="{{ route('admin.analytics.index') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('admin.analytics.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
@@ -210,6 +183,19 @@
                                 </span>
                                 @if (($counts['my_tickets'] ?? 0) > 0)
                                     <x-badge variant="primary" size="sm">{{ $counts['my_tickets'] }}</x-badge>
+                                @endif
+                            </a>
+
+                            <a href="{{ route('verifications.index') }}"
+                               class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm transition {{ request()->routeIs('verifications.*') ? 'bg-swiss-chip text-swiss-primary font-semibold' : 'text-swiss-muted hover:bg-swiss-bg hover:text-swiss-text font-medium' }}">
+                                <span class="flex items-center gap-3">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span>Verifikasi Selesai</span>
+                                </span>
+                                @if (($counts['pending_verifications'] ?? 0) > 0)
+                                    <x-badge variant="primary" size="sm">{{ $counts['pending_verifications'] }}</x-badge>
                                 @endif
                             </a>
 

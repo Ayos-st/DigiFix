@@ -67,6 +67,11 @@ class TicketPolicy
         return $user->is_active && $user->isAdmin();
     }
 
+    public function reject(User $user, Ticket $ticket): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
     public function updateProgress(User $user, Ticket $ticket): bool
     {
         return $user->is_active
@@ -86,7 +91,8 @@ class TicketPolicy
     public function verify(User $user, Ticket $ticket): bool
     {
         return $user->is_active
-            && $user->isAdmin()
+            && $user->isReporter()
+            && $ticket->reported_by === $user->id
             && $ticket->status === TicketStatus::MenungguVerifikasi;
     }
 }

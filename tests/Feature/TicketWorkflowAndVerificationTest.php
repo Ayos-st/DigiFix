@@ -51,6 +51,7 @@ class TicketWorkflowAndVerificationTest extends TestCase
             'division_id' => $division->id,
         ]);
         $pelapor = User::factory()->pelapor()->create(['division_id' => $division->id]);
+        $otherPelapor = User::factory()->pelapor()->create(['division_id' => $division->id]);
 
         $ticket = Ticket::create([
             'ticket_number' => 'TKT-2026-0101',
@@ -74,12 +75,12 @@ class TicketWorkflowAndVerificationTest extends TestCase
             'assigned_at' => now()->subHour(),
         ]);
 
-        return [$admin, $budi, $otherTech, $pelapor, $ticket, $assignment];
+        return [$admin, $budi, $otherTech, $pelapor, $otherPelapor, $ticket, $assignment];
     }
 
     public function test_technician_can_save_work_log_and_request_verification_requires_action_and_result(): void
     {
-        [, $budi, $otherTech, $pelapor, $ticket] = $this->seedContext();
+        [, $budi, $otherTech, $pelapor, , $ticket] = $this->seedContext();
 
         // Request verification without work logs or input -> rejected with validation error
         $this->actingAs($budi)
@@ -148,17 +149,17 @@ class TicketWorkflowAndVerificationTest extends TestCase
             'changed_by' => $budi->id,
         ]);
 
-        // Technician card shows 'Menunggu Admin' when status is MenungguVerifikasi
+        // Technician card shows 'Menunggu Verifikasi' (and never 'Menunggu Admin') when status is MenungguVerifikasi
         $this->actingAs($budi)
             ->get("/technician/tickets?tab=tugas-saya&ticket={$ticket->id}")
             ->assertOk()
             ->assertSee('Menunggu Verifikasi')
-            ->assertSee('Menunggu Admin');
+            ->assertDontSee('Menunggu Admin');
     }
 
-    public function test_admin_can_return_ticket_only_with_reason_and_technician_sees_return_note(): void
+    public function test_reporter_owner_can_return_ticket_only_with_reason_and_technician_sees_return_note(): void
     {
-        [$admin, $budi, , , $ticket, $assignment] = $this->seedContext();
+        [$admin, $budi, , $pelapor, $otherPelapor, $ticket, $assignment] = $this->seedContext();
 
         // Move ticket to MenungguVerifikasi first
         $this->actingAs($budi)
@@ -167,35 +168,57 @@ class TicketWorkflowAndVerificationTest extends TestCase
                 'result' => 'Lampu menyala.',
             ]);
 
-        // Admin verification page shows count badge and work note
-        $this->actingAs($admin)
-            ->get('/admin/verifications')
+        // Reporter owner verification page shows count badge, action & result notes
+        $this->actingAs($pelapor)
+            ->get('/verifications')
             ->assertOk()
             ->assertSee('Verifikasi Penyelesaian Tiket')
             ->assertSee('1 Menunggu Verifikasi')
             ->assertSee('Mengganti 1 lampu TL.')
+            ->assertSee('Lampu menyala.')
             ->assertSee('Kembalikan ke Pengerjaan')
             ->assertSee('Verifikasi & Tandai Selesai');
 
-        // UAT-14: Return without reason -> validation error
+        // Other reporter cannot see this ticket in their verification queue and gets 403 when trying to return
+        $this->actingAs($otherPelapor)
+            ->get('/verifications')
+            ->assertOk()
+            ->assertDontSee($ticket->ticket_number);
+
+        $this->actingAs($otherPelapor)
+            ->post("/tickets/{$ticket->id}/verify", [
+                'decision' => 'kembalikan',
+                'note' => 'Alasan dari pelapor lain.',
+            ])
+            ->assertForbidden();
+
+        // Admin gets 403 when attempting to return/verify on reporter route
         $this->actingAs($admin)
-            ->from('/admin/verifications')
-            ->post("/admin/tickets/{$ticket->id}/verify", [
+            ->post("/tickets/{$ticket->id}/verify", [
+                'decision' => 'kembalikan',
+                'note' => 'Alasan dari admin.',
+            ])
+            ->assertForbidden();
+
+        // UAT-14: Reporter owner returns without reason -> validation error
+        $this->actingAs($pelapor)
+            ->from('/verifications')
+            ->post("/tickets/{$ticket->id}/verify", [
                 'decision' => 'kembalikan',
                 'note' => '   ',
             ])
-            ->assertRedirect('/admin/verifications')
+            ->assertRedirect('/verifications')
             ->assertSessionHasErrors('note');
 
         $this->assertSame(TicketStatus::MenungguVerifikasi, $ticket->refresh()->status);
 
-        // UAT-14: Return with reason -> status reverts to DalamPengerjaan, note saved, assignment remains active
-        $this->actingAs($admin)
-            ->post("/admin/tickets/{$ticket->id}/verify", [
+        // UAT-14: Reporter owner returns with reason -> status reverts to DalamPengerjaan, note saved, assignment remains active
+        $this->actingAs($pelapor)
+            ->post("/tickets/{$ticket->id}/verify", [
                 'decision' => 'kembalikan',
                 'note' => 'Lampu ujung koridor masih redup, mohon cek ballast ulang.',
             ])
-            ->assertRedirect(route('admin.verifications.index'));
+            ->assertRedirect(route('verifications.index'));
 
         $ticket->refresh();
         $assignment->refresh();
@@ -207,7 +230,7 @@ class TicketWorkflowAndVerificationTest extends TestCase
             'ticket_id' => $ticket->id,
             'from_status' => TicketStatus::MenungguVerifikasi->value,
             'to_status' => TicketStatus::DalamPengerjaan->value,
-            'changed_by' => $admin->id,
+            'changed_by' => $pelapor->id,
             'note' => 'Lampu ujung koridor masih redup, mohon cek ballast ulang.',
         ]);
 
@@ -215,19 +238,15 @@ class TicketWorkflowAndVerificationTest extends TestCase
         $this->actingAs($budi)
             ->get("/technician/tickets?tab=tugas-saya&ticket={$ticket->id}")
             ->assertOk()
-            ->assertSee('Dikembalikan oleh Admin untuk Perbaikan Lanjutan')
+            ->assertSee('Dikembalikan oleh Pelapor untuk Perbaikan Lanjutan')
             ->assertSee('Lampu ujung koridor masih redup, mohon cek ballast ulang.')
             ->assertSee('Simpan Catatan Progres')
             ->assertSee('Ajukan Verifikasi Selesai');
     }
 
-    public function test_admin_can_verify_and_complete_ticket_setting_completed_at_and_ended_at(): void
+    public function test_reporter_owner_can_verify_and_complete_ticket_while_other_reporter_and_admin_are_forbidden(): void
     {
-        [$admin, $budi, , , $ticket, $assignment] = $this->seedContext();
-
-        // Non-admin cannot access verification routes
-        $this->actingAs($budi)->get('/admin/verifications')->assertForbidden();
-        $this->actingAs($budi)->post("/admin/tickets/{$ticket->id}/verify", ['decision' => 'selesai'])->assertForbidden();
+        [$admin, $budi, , $pelapor, $otherPelapor, $ticket, $assignment] = $this->seedContext();
 
         // Technician submits for verification
         $this->actingAs($budi)
@@ -236,12 +255,19 @@ class TicketWorkflowAndVerificationTest extends TestCase
                 'result' => 'Seluruh lampu koridor menyala stabil.',
             ]);
 
-        // Admin approves verification
-        $this->actingAs($admin)
-            ->post("/admin/tickets/{$ticket->id}/verify", [
+        // Admin and Technician are forbidden from reporter verification routes
+        $this->actingAs($admin)->get('/verifications')->assertForbidden();
+        $this->actingAs($budi)->get('/verifications')->assertForbidden();
+        $this->actingAs($admin)->post("/tickets/{$ticket->id}/verify", ['decision' => 'selesai'])->assertForbidden();
+        $this->actingAs($budi)->post("/tickets/{$ticket->id}/verify", ['decision' => 'selesai'])->assertForbidden();
+        $this->actingAs($otherPelapor)->post("/tickets/{$ticket->id}/verify", ['decision' => 'selesai'])->assertForbidden();
+
+        // Reporter owner approves verification
+        $this->actingAs($pelapor)
+            ->post("/tickets/{$ticket->id}/verify", [
                 'decision' => 'selesai',
             ])
-            ->assertRedirect(route('admin.verifications.index'));
+            ->assertRedirect(route('verifications.index'));
 
         $ticket->refresh();
         $assignment->refresh();
@@ -253,12 +279,12 @@ class TicketWorkflowAndVerificationTest extends TestCase
             'ticket_id' => $ticket->id,
             'from_status' => TicketStatus::MenungguVerifikasi->value,
             'to_status' => TicketStatus::Selesai->value,
-            'changed_by' => $admin->id,
+            'changed_by' => $pelapor->id,
         ]);
 
-        // After completion, verification queue is empty
-        $this->actingAs($admin)
-            ->get('/admin/verifications')
+        // After completion, reporter verification queue is empty
+        $this->actingAs($pelapor)
+            ->get('/verifications')
             ->assertOk()
             ->assertSee('0 Menunggu Verifikasi')
             ->assertSee('Tidak ada tiket yang menunggu verifikasi');
@@ -266,21 +292,21 @@ class TicketWorkflowAndVerificationTest extends TestCase
 
     public function test_workflow_service_enforces_allowed_transitions_and_return_reason(): void
     {
-        [$admin, , , , $ticket] = $this->seedContext();
+        [, , , $pelapor, , $ticket] = $this->seedContext();
         $service = app(TicketWorkflowService::class);
 
         // Invalid direct transition: DalamPengerjaan -> Selesai
         try {
-            $service->transitionStatus($ticket, TicketStatus::Selesai, $admin);
+            $service->transitionStatus($ticket, TicketStatus::Selesai, $pelapor);
             $this->fail('Expected HttpException for disallowed transition.');
         } catch (HttpException $exception) {
             $this->assertSame(422, $exception->getStatusCode());
         }
 
         // Transition to MenungguVerifikasi then try returning without note directly via service
-        $service->transitionStatus($ticket, TicketStatus::MenungguVerifikasi, $admin, 'Siap dicek.');
+        $service->transitionStatus($ticket, TicketStatus::MenungguVerifikasi, $pelapor, 'Siap dicek.');
 
         $this->expectException(ValidationException::class);
-        $service->transitionStatus($ticket, TicketStatus::DalamPengerjaan, $admin, '   ');
+        $service->transitionStatus($ticket, TicketStatus::DalamPengerjaan, $pelapor, '   ');
     }
 }

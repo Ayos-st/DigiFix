@@ -124,7 +124,7 @@ class TicketController extends Controller
 
         return redirect()
             ->route('tickets.index')
-            ->with('success', "Laporan {$ticket->ticket_number} berhasil dikirim dan menunggu penugasan Admin.");
+            ->with('success', "Laporan {$ticket->ticket_number} berhasil dikirim dan menunggu penanganan teknisi.");
     }
 
     public function show(Ticket $ticket): View

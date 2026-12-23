@@ -8,7 +8,6 @@ use App\Http\Controllers\Admin\DivisionController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
-use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\ProfileController;
@@ -16,6 +15,7 @@ use App\Http\Controllers\Technician\DashboardController as TechnicianDashboardCo
 use App\Http\Controllers\Technician\TicketController as TechnicianTicketController;
 use App\Http\Controllers\Technician\WorkLogController as TechnicianWorkLogController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -38,6 +38,8 @@ Route::middleware(['auth', 'role:pelapor'])->group(function () {
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
     Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
     Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');
+    Route::post('/tickets/{ticket}/verify', [VerificationController::class, 'verify'])->name('tickets.verify');
     Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
     Route::post('/tickets/{ticket}/feedback', [FeedbackController::class, 'store'])->name('tickets.feedback.store');
 });
@@ -64,9 +66,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/tickets/{ticket}', [AdminTicketController::class, 'show'])->name('tickets.show');
         Route::patch('/tickets/{ticket}/priority', [AdminTicketController::class, 'updatePriority'])->name('tickets.priority.update');
         Route::post('/tickets/{ticket}/assign', [AdminTicketController::class, 'assign'])->name('tickets.assign');
-
-        Route::get('/verifications', [AdminVerificationController::class, 'index'])->name('verifications.index');
-        Route::post('/tickets/{ticket}/verify', [AdminVerificationController::class, 'verify'])->name('tickets.verify');
+        Route::post('/tickets/{ticket}/reject', [AdminTicketController::class, 'reject'])->name('tickets.reject');
 
         Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics.index');
 

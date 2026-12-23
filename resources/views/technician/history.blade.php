@@ -5,7 +5,7 @@
             <div>
                 <h1 class="text-2xl font-bold text-swiss-text">Riwayat Pekerjaan Selesai</h1>
                 <p class="text-sm text-swiss-muted mt-1">
-                    Daftar tiket perbaikan yang telah Anda selesaikan dan diverifikasi oleh Admin.
+                    Daftar tiket perbaikan yang telah Anda selesaikan dan diverifikasi selesai.
                 </p>
             </div>
 
@@ -88,7 +88,7 @@
                             Belum ada riwayat pekerjaan selesai.
                         </div>
                         <p class="text-xs text-swiss-muted mt-1">
-                            Tiket yang telah Anda selesaikan dan diverifikasi oleh Admin akan muncul di halaman ini.
+                            Tiket yang telah Anda selesaikan dan diverifikasi akan muncul di halaman ini.
                         </p>
                     </td>
                 </tr>

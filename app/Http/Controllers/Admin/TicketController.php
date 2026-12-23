@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class TicketController extends Controller
 {
@@ -148,5 +149,37 @@ class TicketController extends Controller
         return redirect()
             ->route('admin.tickets.show', $ticket)
             ->with('success', "Teknisi {$technician->name} berhasil ditugaskan ke tiket {$ticket->ticket_number}.");
+    }
+
+    public function reject(Request $request, Ticket $ticket, TicketWorkflowService $workflowService): RedirectResponse
+    {
+        Gate::authorize('reject', $ticket);
+
+        $validated = $request->validate([
+            'note' => ['required', 'string', 'max:2000'],
+        ], [
+            'note.required' => 'Alasan penolakan wajib diisi.',
+            'note.max' => 'Alasan penolakan maksimal 2000 karakter.',
+        ]);
+
+        try {
+            $workflowService->rejectTicket(
+                ticket: $ticket,
+                admin: $request->user(),
+                note: $validated['note'],
+            );
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() === 422 && ! $request->expectsJson()) {
+                return redirect()
+                    ->route('admin.tickets.show', $ticket)
+                    ->with('error', $exception->getMessage());
+            }
+
+            throw $exception;
+        }
+
+        return redirect()
+            ->route('admin.tickets.show', $ticket)
+            ->with('success', "Tiket {$ticket->ticket_number} telah ditolak.");
     }
 }

@@ -18,10 +18,11 @@ class TicketWorkflowService
      * @var array<string, list<TicketStatus>>
      */
     private const ALLOWED_TRANSITIONS = [
-        TicketStatus::MenungguPenugasan->value => [TicketStatus::DalamPengerjaan],
-        TicketStatus::DalamPengerjaan->value => [TicketStatus::MenungguVerifikasi],
+        TicketStatus::MenungguPenugasan->value => [TicketStatus::DalamPengerjaan, TicketStatus::Ditolak],
+        TicketStatus::DalamPengerjaan->value => [TicketStatus::MenungguVerifikasi, TicketStatus::Ditolak],
         TicketStatus::MenungguVerifikasi->value => [TicketStatus::Selesai, TicketStatus::DalamPengerjaan],
         TicketStatus::Selesai->value => [],
+        TicketStatus::Ditolak->value => [],
     ];
 
     public function assignTechnician(
@@ -35,6 +36,10 @@ class TicketWorkflowService
                 ->whereKey($ticket->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($lockedTicket->status === TicketStatus::Ditolak) {
+                throw new HttpException(422, "Tiket {$lockedTicket->ticket_number} telah ditolak oleh Admin sehingga tidak dapat diambil atau ditugaskan.");
+            }
 
             if ($lockedTicket->status !== TicketStatus::MenungguPenugasan || $lockedTicket->activeAssignment()->exists()) {
                 throw new HttpException(422, 'Tiket ini sudah diambil oleh teknisi lain atau tidak berstatus Menunggu Penugasan.');
@@ -159,18 +164,18 @@ class TicketWorkflowService
 
     public function verifyTicket(
         Ticket $ticket,
-        User $admin,
+        User $reporter,
         string $decision,
         ?string $note = null,
     ): TicketStatusLog {
-        return DB::transaction(function () use ($ticket, $admin, $decision, $note): TicketStatusLog {
+        return DB::transaction(function () use ($ticket, $reporter, $decision, $note): TicketStatusLog {
             $lockedTicket = Ticket::query()
                 ->whereKey($ticket->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $admin->isAdmin() || ! $admin->is_active) {
-                throw new HttpException(403, 'Hanya Admin aktif yang dapat memverifikasi tiket.');
+            if (! $reporter->isReporter() || ! $reporter->is_active || $lockedTicket->reported_by !== $reporter->id) {
+                throw new HttpException(403, 'Hanya pelapor pemilik tiket yang dapat memverifikasi tiket ini.');
             }
 
             $trimmedNote = $note !== null ? trim($note) : '';
@@ -179,19 +184,57 @@ class TicketWorkflowService
                 'selesai' => $this->transitionStatus(
                     ticket: $lockedTicket,
                     toStatus: TicketStatus::Selesai,
-                    actor: $admin,
-                    note: $trimmedNote !== '' ? $trimmedNote : 'Verifikasi penyelesaian disetujui oleh Admin.',
+                    actor: $reporter,
+                    note: $trimmedNote !== '' ? $trimmedNote : 'Verifikasi penyelesaian disetujui oleh Pelapor.',
                 ),
                 'kembalikan' => $this->transitionStatus(
                     ticket: $lockedTicket,
                     toStatus: TicketStatus::DalamPengerjaan,
-                    actor: $admin,
+                    actor: $reporter,
                     note: $trimmedNote,
                 ),
                 default => throw ValidationException::withMessages([
                     'decision' => 'Keputusan verifikasi tidak valid.',
                 ]),
             };
+        });
+    }
+
+    public function rejectTicket(
+        Ticket $ticket,
+        User $admin,
+        ?string $note = null,
+    ): TicketStatusLog {
+        return DB::transaction(function () use ($ticket, $admin, $note): TicketStatusLog {
+            $lockedTicket = Ticket::query()
+                ->whereKey($ticket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $admin->isAdmin() || ! $admin->is_active) {
+                throw new HttpException(403, 'Hanya admin aktif yang dapat menolak tiket.');
+            }
+
+            $trimmedNote = $note !== null ? trim($note) : '';
+            if ($trimmedNote === '') {
+                throw ValidationException::withMessages([
+                    'note' => 'Alasan penolakan wajib diisi.',
+                ]);
+            }
+
+            if (! in_array($lockedTicket->status, [TicketStatus::MenungguPenugasan, TicketStatus::DalamPengerjaan], true)) {
+                throw new HttpException(
+                    422,
+                    "Tiket berstatus {$lockedTicket->status->label()} tidak dapat ditolak. Penolakan hanya berlaku untuk status Menunggu Penugasan atau Dalam Pengerjaan."
+                );
+            }
+
+            return $this->transitionStatus(
+                ticket: $lockedTicket,
+                toStatus: TicketStatus::Ditolak,
+                actor: $admin,
+                note: $trimmedNote,
+            );
         });
     }
 
@@ -221,12 +264,20 @@ class TicketWorkflowService
                 ]);
             }
 
+            if ($toStatus === TicketStatus::Ditolak && $trimmedNote === '') {
+                throw ValidationException::withMessages([
+                    'note' => 'Alasan penolakan wajib diisi.',
+                ]);
+            }
+
             $now = now();
 
             $ticket->status = $toStatus;
             if ($toStatus === TicketStatus::Selesai) {
                 $ticket->completed_at = $ticket->completed_at ?? $now;
                 $ticket->activeAssignment()->update(['ended_at' => $now]);
+            } elseif ($toStatus === TicketStatus::Ditolak) {
+                $ticket->assignments()->whereNull('ended_at')->update(['ended_at' => $now]);
             }
             $ticket->save();
 
@@ -245,6 +296,10 @@ class TicketWorkflowService
     {
         if (! $technician->isTechnician() || ! $technician->is_active) {
             throw new HttpException(403, 'Hanya teknisi aktif yang dapat mencatat progres pekerjaan.');
+        }
+
+        if ($ticket->status === TicketStatus::Ditolak) {
+            throw new HttpException(422, "Tiket {$ticket->ticket_number} telah ditolak oleh Admin, sehingga progres atau pengajuan verifikasi tidak dapat diproses.");
         }
 
         if ($ticket->status !== TicketStatus::DalamPengerjaan) {

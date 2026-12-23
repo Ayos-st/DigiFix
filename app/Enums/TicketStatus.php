@@ -8,6 +8,7 @@ enum TicketStatus: string
     case DalamPengerjaan = 'dalam_pengerjaan';
     case MenungguVerifikasi = 'menunggu_verifikasi';
     case Selesai = 'selesai';
+    case Ditolak = 'ditolak';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum TicketStatus: string
             self::DalamPengerjaan => 'Dalam Pengerjaan',
             self::MenungguVerifikasi => 'Menunggu Verifikasi',
             self::Selesai => 'Selesai',
+            self::Ditolak => 'Ditolak',
         };
     }
 

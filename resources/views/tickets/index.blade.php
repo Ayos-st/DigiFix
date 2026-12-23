@@ -99,8 +99,10 @@
                     <td class="py-4 px-4 whitespace-nowrap align-middle">
                         @if ($technician)
                             <span class="font-medium text-swiss-text">{{ $technician->name }}</span>
+                        @elseif ($ticket->status === \App\Enums\TicketStatus::Ditolak)
+                            <span class="text-swiss-muted">-</span>
                         @else
-                            <span class="text-swiss-muted">Menunggu Admin</span>
+                            <span class="text-swiss-muted">Menunggu Teknisi</span>
                         @endif
                     </td>
                     <td class="py-4 px-4 whitespace-nowrap align-middle">
