@@ -179,7 +179,7 @@
                 <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-10 text-center space-y-3">
                     <div class="text-base font-bold text-swiss-text">Belum ada tugas perbaikan aktif</div>
                     <p class="text-sm text-swiss-muted max-w-md mx-auto">
-                        Anda belum memiliki tiket yang sedang ditangani. Periksa tab Tiket Terbuka untuk mengajukan pengambilan tiket baru.
+                        Anda belum memiliki tiket yang sedang ditangani. Periksa tab Tiket Terbuka untuk mengambil tiket baru.
                     </p>
                     <div class="pt-1">
                         <a
