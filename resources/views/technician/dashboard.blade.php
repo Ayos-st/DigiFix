@@ -133,93 +133,43 @@
             </div>
         </div>
 
-        <!-- Bottom 2-Column Section -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Left: Pekerjaan Selesai per Kategori -->
-            <section class="lg:col-span-7 bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-5">
-                <div>
-                    <h2 class="text-base font-bold text-swiss-text">Pekerjaan Selesai per Kategori</h2>
-                    <p class="text-xs text-swiss-muted mt-0.5">
-                        Kontribusi perbaikan Anda pada {{ mb_strtolower($metrics['period']['label']) }}
-                    </p>
+        <!-- Bottom Section: Pekerjaan Selesai per Kategori -->
+        <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-5">
+            <div>
+                <h2 class="text-base font-bold text-swiss-text">Pekerjaan Selesai per Kategori</h2>
+                <p class="text-xs text-swiss-muted mt-0.5">
+                    Kontribusi perbaikan Anda pada {{ mb_strtolower($metrics['period']['label']) }}
+                </p>
+            </div>
+
+            @if ($metrics['completed_by_category']->isEmpty())
+                <div class="rounded-xl bg-swiss-bg/60 p-6 text-center text-sm text-swiss-muted">
+                    Belum ada pekerjaan selesai pada periode ini.
                 </div>
-
-                @if ($metrics['completed_by_category']->isEmpty())
-                    <div class="rounded-xl bg-swiss-bg/60 p-6 text-center text-sm text-swiss-muted">
-                        Belum ada pekerjaan selesai pada periode ini.
-                    </div>
-                @else
-                    <div class="space-y-4">
-                        @foreach ($metrics['completed_by_category'] as $category)
-                            @php
-                                $pctFormatted = rtrim(rtrim(number_format((float) $category['percentage'], 1, ',', '.'), '0'), ',');
-                                $barColor = $categoryBarColors[$loop->index % count($categoryBarColors)];
-                            @endphp
-                            <div class="space-y-1.5">
-                                <div class="flex items-center justify-between gap-3 text-sm">
-                                    <span class="font-medium text-swiss-text">{{ $category['name'] }}</span>
-                                    <span class="text-xs font-semibold text-swiss-muted whitespace-nowrap">
-                                        {{ $category['count'] }} tiket ({{ $pctFormatted }}%)
-                                    </span>
-                                </div>
-                                <div class="h-2.5 w-full rounded-full bg-swiss-bg overflow-hidden">
-                                    <div
-                                        class="h-full rounded-full {{ $barColor }} transition-all duration-300"
-                                        style="width: {{ min(100, max(0, (float) $category['percentage'])) }}%"
-                                    ></div>
-                                </div>
+            @else
+                <div class="space-y-4">
+                    @foreach ($metrics['completed_by_category'] as $category)
+                        @php
+                            $pctFormatted = rtrim(rtrim(number_format((float) $category['percentage'], 1, ',', '.'), '0'), ',');
+                            $barColor = $categoryBarColors[$loop->index % count($categoryBarColors)];
+                        @endphp
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <span class="font-medium text-swiss-text">{{ $category['name'] }}</span>
+                                <span class="text-xs font-semibold text-swiss-muted whitespace-nowrap">
+                                    {{ $category['count'] }} tiket ({{ $pctFormatted }}%)
+                                </span>
                             </div>
-                        @endforeach
-                    </div>
-                @endif
-            </section>
-
-            <!-- Right: Status Pengajuan Ambil Tiket -->
-            <section class="lg:col-span-5 bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4">
-                <div>
-                    <h2 class="text-base font-bold text-swiss-text">Status Pengajuan Ambil Tiket</h2>
-                    <p class="text-xs text-swiss-muted mt-0.5">
-                        Tiket terbuka yang sedang Anda ajukan ke Admin
-                    </p>
+                            <div class="h-2.5 w-full rounded-full bg-swiss-bg overflow-hidden">
+                                <div
+                                    class="h-full rounded-full {{ $barColor }} transition-all duration-300"
+                                    style="width: {{ min(100, max(0, (float) $category['percentage'])) }}%"
+                                ></div>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
-
-                @if ($metrics['pending_claims']->isEmpty())
-                    <div class="rounded-xl bg-swiss-bg/60 p-5 text-center space-y-2.5">
-                        <p class="text-xs text-swiss-muted">
-                            Anda tidak memiliki pengajuan ambil tiket yang sedang menunggu persetujuan.
-                        </p>
-                        <a
-                            href="{{ route('technician.tickets.index', ['tab' => 'terbuka']) }}"
-                            class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-swiss-border bg-swiss-surface text-xs font-semibold text-swiss-text hover:bg-swiss-bg transition"
-                        >
-                            Lihat Tiket Terbuka
-                        </a>
-                    </div>
-                @else
-                    <div class="space-y-3">
-                        @foreach ($metrics['pending_claims'] as $claim)
-                            @php
-                                $claimTicket = $claim->ticket;
-                            @endphp
-                            <div class="rounded-xl bg-swiss-bg/70 p-4 flex items-center justify-between gap-3">
-                                <div class="min-w-0 space-y-0.5">
-                                    <div class="text-xs font-medium text-swiss-muted">
-                                        {{ $claimTicket?->ticket_number ?? '-' }}
-                                    </div>
-                                    <div class="text-sm font-bold text-swiss-text truncate">
-                                        {{ $claimTicket?->title ?? '-' }}
-                                    </div>
-                                    <div class="text-xs text-swiss-muted truncate">
-                                        {{ $claimTicket?->category?->name ?? '-' }}
-                                    </div>
-                                </div>
-
-                                <x-badge variant="warning" class="shrink-0">Menunggu Admin</x-badge>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </section>
-        </div>
+            @endif
+        </section>
     </div>
 </x-app-layout>

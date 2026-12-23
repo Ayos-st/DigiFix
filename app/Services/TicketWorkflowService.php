@@ -2,11 +2,9 @@
 
 namespace App\Services;
 
-use App\Enums\ClaimStatus;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
-use App\Models\TicketClaim;
 use App\Models\TicketStatusLog;
 use App\Models\TicketWorkLog;
 use App\Models\User;
@@ -38,12 +36,8 @@ class TicketWorkflowService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedTicket->final_priority === null) {
-                throw new HttpException(422, 'Tetapkan prioritas final terlebih dahulu');
-            }
-
             if ($lockedTicket->status !== TicketStatus::MenungguPenugasan || $lockedTicket->activeAssignment()->exists()) {
-                throw new HttpException(422, 'Tiket sudah memiliki teknisi PIC atau tidak berstatus Menunggu Penugasan.');
+                throw new HttpException(422, 'Tiket ini sudah diambil oleh teknisi lain atau tidak berstatus Menunggu Penugasan.');
             }
 
             if (! $technician->isTechnician() || ! $technician->is_active) {
@@ -63,21 +57,15 @@ class TicketWorkflowService
                 'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : null,
             ]);
 
-            // Close out any remaining pending claims when a PIC is assigned manually.
-            TicketClaim::query()
-                ->where('ticket_id', $lockedTicket->id)
-                ->where('status', ClaimStatus::Pending->value)
-                ->update([
-                    'status' => ClaimStatus::Rejected->value,
-                    'reviewed_by' => $assignedBy->id,
-                    'reviewed_at' => $now,
-                ]);
+            $statusNote = $assignedBy->id === $technician->id
+                ? "Tiket diambil langsung oleh teknisi: {$technician->name}."
+                : "Teknisi PIC ditetapkan: {$technician->name}.";
 
             $this->transitionStatus(
                 ticket: $lockedTicket,
                 toStatus: TicketStatus::DalamPengerjaan,
                 actor: $assignedBy,
-                note: "Teknisi PIC ditetapkan: {$technician->name}.",
+                note: $statusNote,
             );
 
             return $assignment;

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\TicketStatus;
 use App\Models\Division;
@@ -11,7 +10,6 @@ use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\User;
 use App\Services\DashboardMetricsService;
 use App\Services\FeedbackAnalyticsService;
@@ -294,13 +292,6 @@ class FeedbackTest extends TestCase
             'submitted_at' => $baseTime,
         ]);
 
-        TicketClaim::create([
-            'ticket_id' => $waitingTicket->id,
-            'technician_id' => $budi->id,
-            'status' => ClaimStatus::Pending,
-            'created_at' => $baseTime->copy()->addMinutes(5),
-        ]);
-
         // 2. Active in-progress ticket assigned to Budi
         $inProgressTicket = Ticket::create([
             'ticket_number' => 'TKT-2026-0202',
@@ -380,7 +371,7 @@ class FeedbackTest extends TestCase
         $this->assertSame(1, $adminMetrics['cards']['in_progress_active_technicians']);
         $this->assertSame(0, $adminMetrics['cards']['waiting_verification']);
         $this->assertSame(4.5, $adminMetrics['cards']['satisfaction_average']);
-        $this->assertSame(20.0, $adminMetrics['avg_initial_response_minutes']); // avg(20, 30, 10) = 20
+        $this->assertSame(47.5, $adminMetrics['avg_initial_response_minutes']); // avg(35, 60) = 47.5
         $this->assertSame(4.0, $adminMetrics['avg_total_completion_hours']); // 4 hours
 
         $dediWorkload = $adminMetrics['technicians_workload']->firstWhere('id', $dedi->id);
@@ -395,6 +386,5 @@ class FeedbackTest extends TestCase
         $this->assertSame(3.0, $budiMetrics['cards']['avg_completion_hours']);
         $this->assertTrue($budiMetrics['cards']['is_faster_than_target']);
         $this->assertSame(4.5, $budiMetrics['cards']['rating_average']);
-        $this->assertCount(1, $budiMetrics['pending_claims']);
     }
 }
