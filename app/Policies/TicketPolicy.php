@@ -52,12 +52,9 @@ class TicketPolicy
         return $user->is_active && $user->isReporter();
     }
 
-    public function claim(User $user, Ticket $ticket): bool
+    public function take(User $user, Ticket $ticket): bool
     {
-        return $user->is_active
-            && $user->isTechnician()
-            && $ticket->status === TicketStatus::MenungguPenugasan
-            && ! $ticket->activeAssignment()->exists();
+        return $user->is_active && $user->isTechnician();
     }
 
     public function setPriority(User $user, Ticket $ticket): bool

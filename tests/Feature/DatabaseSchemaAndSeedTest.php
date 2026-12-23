@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\Role;
 use App\Enums\TicketStatus;
@@ -13,7 +12,6 @@ use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\TicketStatusLog;
 use App\Models\TicketWorkLog;
 use App\Models\User;
@@ -27,7 +25,7 @@ class DatabaseSchemaAndSeedTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_all_eleven_tables_exist_and_ai_schema_is_removed(): void
+    public function test_all_ten_tables_exist_and_removed_tables_do_not_exist(): void
     {
         $tables = [
             'divisions',
@@ -35,7 +33,6 @@ class DatabaseSchemaAndSeedTest extends TestCase
             'ticket_categories',
             'locations',
             'tickets',
-            'ticket_claims',
             'ticket_assignments',
             'ticket_status_logs',
             'ticket_work_logs',
@@ -48,6 +45,7 @@ class DatabaseSchemaAndSeedTest extends TestCase
         }
 
         $this->assertFalse(Schema::hasTable('ticket_ai_analyses'));
+        $this->assertFalse(Schema::hasTable('ticket_claims'));
         $this->assertFalse(Schema::hasColumn('tickets', 'ai_priority'));
         $this->assertFalse(Schema::hasColumn('tickets', 'priority_override_reason'));
     }
@@ -108,15 +106,6 @@ class DatabaseSchemaAndSeedTest extends TestCase
             'completed_at' => now(),
         ]);
 
-        TicketClaim::create([
-            'ticket_id' => $ticket->id,
-            'technician_id' => $technician->id,
-            'note' => 'Siap cek unit.',
-            'status' => ClaimStatus::Approved,
-            'reviewed_by' => $admin->id,
-            'reviewed_at' => now(),
-        ]);
-
         TicketAssignment::create([
             'ticket_id' => $ticket->id,
             'technician_id' => $technician->id,
@@ -166,7 +155,6 @@ class DatabaseSchemaAndSeedTest extends TestCase
         $this->assertSame($reporter->id, $ticket->reporter->id);
         $this->assertSame($category->id, $ticket->category->id);
         $this->assertSame($location->id, $ticket->location->id);
-        $this->assertSame(ClaimStatus::Approved, $ticket->claims->first()->status);
         $this->assertCount(1, $ticket->assignments);
         $this->assertCount(1, $ticket->statusLogs);
         $this->assertCount(1, $ticket->workLogs);

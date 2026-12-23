@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\TicketStatus;
 use App\Models\Division;
@@ -11,7 +10,6 @@ use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\TicketWorkLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -122,27 +120,6 @@ class TechnicianDashboardAndHistoryTest extends TestCase
             'assigned_at' => $base->copy()->addHour(),
         ]);
 
-        // Budi's pending claim
-        $openForClaim = Ticket::create([
-            'ticket_number' => 'TKT-2026-0503',
-            'reported_by' => $pelapor->id,
-            'category_id' => $catAc->id,
-            'location_id' => $location->id,
-            'title' => 'AC Ruang Server Bocor',
-            'description' => 'Air menetes.',
-            'impact' => 'Tinggi',
-            'safety_risk' => true,
-            'final_priority' => null,
-            'status' => TicketStatus::MenungguPenugasan,
-            'submitted_at' => $base,
-        ]);
-        TicketClaim::create([
-            'ticket_id' => $openForClaim->id,
-            'technician_id' => $budi->id,
-            'status' => ClaimStatus::Pending,
-            'created_at' => $base,
-        ]);
-
         // Dedi's completed ticket (should NOT appear in Budi's metrics)
         $dediDone = Ticket::create([
             'ticket_number' => 'TKT-2026-0504',
@@ -187,9 +164,7 @@ class TechnicianDashboardAndHistoryTest extends TestCase
             ->assertSee('Pekerjaan Selesai per Kategori')
             ->assertSee('IT & Perangkat')
             ->assertSee('1 tiket (100%)')
-            ->assertSee('Status Pengajuan Ambil Tiket')
-            ->assertSee('AC Ruang Server Bocor')
-            ->assertSee('Menunggu Admin')
+            ->assertDontSee('Status Pengajuan Ambil Tiket')
             ->assertDontSee('Kritis')
             ->assertDontSee('AC Ruang Keuangan Dingin Berlebih');
     }

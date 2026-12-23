@@ -2,15 +2,14 @@
 
 namespace App\Services;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\Role;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 class DashboardMetricsService
@@ -64,6 +63,7 @@ class DashboardMetricsService
             ->when($start !== null && $end !== null, function ($query) use ($start, $end): void {
                 $query->whereBetween('submitted_at', [$start, $end]);
             })
+            ->withMin('assignments as first_assigned_at', 'assigned_at')
             ->get([
                 'id',
                 'category_id',
@@ -106,10 +106,14 @@ class DashboardMetricsService
             return [$priority->value => $count];
         })->all();
 
-        // Average initial admin response time: avg(priority_set_at - submitted_at) in minutes
+        // Average initial response time: avg(first_assigned_at - submitted_at) in minutes
         $responseMinutes = $periodTickets
-            ->filter(fn (Ticket $ticket) => $ticket->priority_set_at !== null && $ticket->submitted_at !== null)
-            ->map(fn (Ticket $ticket) => max(0.0, $ticket->submitted_at->diffInSeconds($ticket->priority_set_at) / 60));
+            ->filter(fn (Ticket $ticket) => $ticket->first_assigned_at !== null && $ticket->submitted_at !== null)
+            ->map(function (Ticket $ticket): float {
+                $firstAssignedAt = CarbonImmutable::parse($ticket->first_assigned_at);
+
+                return max(0.0, $ticket->submitted_at->diffInSeconds($firstAssignedAt) / 60);
+            });
         $avgInitialResponseMinutes = $responseMinutes->isNotEmpty()
             ? round((float) $responseMinutes->avg(), 1)
             : null;
@@ -252,15 +256,6 @@ class DashboardMetricsService
             ->sortByDesc('count')
             ->values();
 
-        // Pending claim requests submitted by technician
-        $pendingClaims = TicketClaim::query()
-            ->where('technician_id', $technician->id)
-            ->where('status', ClaimStatus::Pending->value)
-            ->with(['ticket.category', 'ticket.location'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->get();
-
         return [
             'period' => $resolvedPeriod,
             'cards' => [
@@ -276,7 +271,6 @@ class DashboardMetricsService
                 'rating_count' => $rating['count'],
             ],
             'completed_by_category' => $completedByCategory,
-            'pending_claims' => $pendingClaims,
         ];
     }
 }

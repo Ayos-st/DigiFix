@@ -72,10 +72,10 @@
 
         <!-- Top 4 KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            <!-- Card 1: Perlu Tinjauan Admin -->
+            <!-- Card 1: Belum Diambil -->
             <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Perlu Tinjauan Admin</span>
+                    <span class="text-xs font-semibold text-swiss-muted">Belum Diambil</span>
                     <span class="w-8 h-8 rounded-xl bg-status-waiting-bg text-status-waiting-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -84,7 +84,7 @@
                 </div>
                 <div class="text-3xl font-bold text-swiss-text">{{ $cards['waiting_assignment'] }}</div>
                 <p class="text-xs text-swiss-muted">
-                    {{ $cards['waiting_assignment_critical'] }} prioritas Kritis siap ditugaskan
+                    {{ $cards['waiting_assignment_critical'] }} prioritas Kritis belum diambil
                 </p>
             </div>
 
@@ -259,7 +259,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="rounded-xl bg-swiss-bg/70 p-4 space-y-1">
-                        <div class="text-xs font-medium text-swiss-muted">Respon Awal Admin</div>
+                        <div class="text-xs font-medium text-swiss-muted">Respon Awal</div>
                         <div class="text-2xl font-bold text-swiss-text">{{ $initialResponseDisplay }}</div>
                     </div>
 

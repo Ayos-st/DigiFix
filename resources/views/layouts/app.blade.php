@@ -75,9 +75,6 @@
                                         </svg>
                                         <span>Semua Tiket</span>
                                     </span>
-                                    @if (($counts['pending_claims'] ?? 0) > 0)
-                                        <x-badge variant="primary" size="sm">{{ $counts['pending_claims'] }}</x-badge>
-                                    @endif
                                 </a>
                             @else
                                 <span class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm text-swiss-muted/60 cursor-not-allowed font-medium" title="Tersedia pada tahap berikutnya">
@@ -87,9 +84,6 @@
                                         </svg>
                                         <span>Semua Tiket</span>
                                     </span>
-                                    @if (($counts['pending_claims'] ?? 0) > 0)
-                                        <x-badge variant="primary" size="sm">{{ $counts['pending_claims'] }}</x-badge>
-                                    @endif
                                 </span>
                             @endif
 

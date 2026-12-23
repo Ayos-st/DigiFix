@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\Role;
 use App\Enums\TicketStatus;
@@ -10,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateTicketPriorityRequest;
 use App\Models\Ticket;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\User;
 use App\Services\TicketWorkflowService;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +22,6 @@ class TicketController extends Controller
     {
         Gate::authorize('viewAny', Ticket::class);
 
-        $tab = $request->query('tab') === 'permintaan' ? 'permintaan' : 'semua';
         $search = trim((string) $request->query('search', ''));
         $categoryFilter = (string) ($request->query('category_id', $request->query('category', '')));
         $priorityFilter = (string) $request->query('priority', '');
@@ -41,7 +38,6 @@ class TicketController extends Controller
                 'activeAssignment.technician',
                 'latestAssignment.technician',
             ])
-            ->withCount('pendingClaims')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('ticket_number', 'like', "%{$search}%")
@@ -67,29 +63,11 @@ class TicketController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $pendingClaims = TicketClaim::query()
-            ->where('status', ClaimStatus::Pending->value)
-            ->with([
-                'ticket.category',
-                'ticket.location',
-                'ticket.reporter',
-                'technician' => fn ($query) => $query->withActiveWorkloadCount(),
-            ])
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get();
-
         $totalTicketsCount = Ticket::query()->count();
-        $pendingClaimsCount = TicketClaim::query()
-            ->where('status', ClaimStatus::Pending->value)
-            ->count();
 
         return view('admin.tickets.index', [
-            'tab' => $tab,
             'tickets' => $tickets,
-            'pendingClaims' => $pendingClaims,
             'totalTicketsCount' => $totalTicketsCount,
-            'pendingClaimsCount' => $pendingClaimsCount,
             'categories' => TicketCategory::active()->orderBy('name')->get(),
             'priorities' => Priority::cases(),
             'statuses' => TicketStatus::cases(),
@@ -113,7 +91,7 @@ class TicketController extends Controller
             'latestAssignment.technician',
             'statusLogs' => fn ($query) => $query->with('changedBy')->orderBy('created_at')->orderBy('id'),
             'workLogs' => fn ($query) => $query->with('technician')->orderBy('created_at')->orderBy('id'),
-        ])->loadCount('pendingClaims');
+        ]);
 
         $technicians = User::query()
             ->where('role', Role::Teknisi->value)
@@ -149,10 +127,6 @@ class TicketController extends Controller
     public function assign(Request $request, Ticket $ticket, TicketWorkflowService $workflowService): RedirectResponse
     {
         Gate::authorize('assign', $ticket);
-
-        if ($ticket->final_priority === null) {
-            abort(422, 'Tetapkan prioritas final terlebih dahulu');
-        }
 
         $validated = $request->validate([
             'technician_id' => ['required', 'integer', 'exists:users,id'],

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\TicketStatus;
 use Illuminate\Database\Eloquent\Model;
@@ -96,16 +95,6 @@ class Ticket extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'location_id');
-    }
-
-    public function claims(): HasMany
-    {
-        return $this->hasMany(TicketClaim::class);
-    }
-
-    public function pendingClaims(): HasMany
-    {
-        return $this->hasMany(TicketClaim::class)->where('status', ClaimStatus::Pending->value);
     }
 
     public function assignments(): HasMany

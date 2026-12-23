@@ -16,7 +16,6 @@
         ]);
         $locationLabel = $locationParts !== [] ? implode(' · ', $locationParts) : '-';
 
-        $canAssignManually = $ticket->final_priority !== null;
         $isAwaitingAssignment = $ticket->status === \App\Enums\TicketStatus::MenungguPenugasan
             && $ticket->activeAssignment === null;
 
@@ -223,14 +222,14 @@
                 @endif
             </div>
 
-            <!-- Right Column: Final Priority + Manual PIC Assignment (NO claim approval here) -->
+            <!-- Right Column: Final Priority + Manual PIC Assignment -->
             <div class="lg:col-span-5 space-y-6">
                 <!-- Penetapan Prioritas Final -->
                 <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <h2 class="text-base font-bold text-swiss-text leading-tight">Prioritas Final</h2>
-                            <p class="text-xs text-swiss-muted mt-0.5">Tetapkan prioritas tiket sebelum menugaskan teknisi</p>
+                            <p class="text-xs text-swiss-muted mt-0.5">Tetapkan tingkat prioritas tiket</p>
                         </div>
 
                         <x-priority-badge :priority="$ticket->final_priority" fallback="Belum ditetapkan" />
@@ -277,27 +276,16 @@
                     </form>
                 </section>
 
-                <!-- Penugasan Manual PIC (Tanpa tombol setujui klaim) -->
+                <!-- Penugasan Manual PIC -->
                 <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4">
                     <div>
-                        <h2 class="text-base font-bold text-swiss-text">Tugaskan Teknisi</h2>
+                        <h2 class="text-base font-bold text-swiss-text">{{ $isAwaitingAssignment ? 'Tugaskan Teknisi' : 'Teknisi yang Bertugas' }}</h2>
                         <p class="text-xs text-swiss-muted mt-0.5">
-                            Pilih 1 teknisi penanggung jawab untuk tiket ini
+                            {{ $isAwaitingAssignment ? 'Pilih 1 teknisi penanggung jawab untuk tiket ini' : 'Teknisi penanggung jawab tiket ini' }}
                         </p>
                     </div>
 
                     @if ($isAwaitingAssignment)
-                        @if (($ticket->pending_claims_count ?? 0) > 0)
-                            <div class="rounded-xl bg-swiss-chip/50 border border-swiss-primary/15 px-3.5 py-2.5 text-xs text-swiss-text flex items-center justify-between gap-2">
-                                <span>
-                                    Ada <span class="font-bold">{{ $ticket->pending_claims_count }}</span> pengajuan klaim teknisi pada tiket ini.
-                                </span>
-                                <a href="{{ route('admin.tickets.index', ['tab' => 'permintaan']) }}" class="font-semibold text-swiss-primary hover:underline shrink-0">
-                                    Tinjau Klaim
-                                </a>
-                            </div>
-                        @endif
-
                         <form method="POST" action="{{ route('admin.tickets.assign', $ticket) }}" class="space-y-4">
                             @csrf
 
@@ -308,9 +296,8 @@
                                 <select
                                     id="technician_id"
                                     name="technician_id"
-                                    @disabled(! $canAssignManually)
                                     required
-                                    class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text focus:border-swiss-primary focus:ring-swiss-primary disabled:bg-swiss-bg disabled:text-swiss-muted disabled:cursor-not-allowed"
+                                    class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text focus:border-swiss-primary focus:ring-swiss-primary"
                                 >
                                     <option value="">-- Pilih Teknisi PIC --</option>
                                     @foreach ($technicians as $technician)
@@ -330,31 +317,21 @@
                                     id="assign_notes"
                                     name="notes"
                                     rows="3"
-                                    @disabled(! $canAssignManually)
                                     placeholder="Instruksi khusus untuk teknisi di lapangan..."
-                                    class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary disabled:bg-swiss-bg disabled:text-swiss-muted disabled:cursor-not-allowed"
+                                    class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary"
                                 >{{ old('notes') }}</textarea>
                                 <x-input-error :messages="$errors->get('notes')" class="mt-1" />
                             </div>
 
-                            <div class="space-y-2">
-                                <button
-                                    type="submit"
-                                    @disabled(! $canAssignManually)
-                                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition {{ $canAssignManually ? 'bg-swiss-primary text-white hover:bg-swiss-primary/90' : 'bg-swiss-bg border border-swiss-border text-swiss-muted cursor-not-allowed opacity-75' }}"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                                    </svg>
-                                    <span>Tugaskan Teknisi</span>
-                                </button>
-
-                                @if (! $canAssignManually)
-                                    <p class="text-xs text-center font-medium text-swiss-muted">
-                                        Tetapkan prioritas final terlebih dahulu
-                                    </p>
-                                @endif
-                            </div>
+                            <button
+                                type="submit"
+                                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-swiss-primary text-white text-sm font-semibold hover:bg-swiss-primary/90 transition"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                                </svg>
+                                <span>Tugaskan Teknisi</span>
+                            </button>
                         </form>
                     @else
                         <!-- Already Assigned PIC -->

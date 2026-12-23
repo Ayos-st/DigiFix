@@ -267,8 +267,9 @@ class AdminAnalyticsAndDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Dashboard Statistik & Analisis')
             ->assertDontSee('placeholder')
-            ->assertSee('Perlu Tinjauan Admin')
-            ->assertSee('1 prioritas Kritis siap ditugaskan')
+            ->assertSee('Belum Diambil')
+            ->assertSee('1 prioritas Kritis belum diambil')
+            ->assertDontSee('Perlu Tinjauan Admin')
             ->assertSee('Dalam Pengerjaan')
             ->assertSee('Ditangani oleh 1 teknisi aktif')
             ->assertSee('Menunggu Verifikasi')
@@ -279,7 +280,9 @@ class AdminAnalyticsAndDashboardTest extends TestCase
             ->assertSee('Beban Kerja Teknisi')
             ->assertSee('2 tugas aktif')
             ->assertSee('Tersedia')
-            ->assertSee('20 menit')
+            ->assertSee('Respon Awal')
+            ->assertDontSee('Respon Awal Admin')
+            ->assertSee('25 menit')
             ->assertSee('4,0 jam');
     }
 }
