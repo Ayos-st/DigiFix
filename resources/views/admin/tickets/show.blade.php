@@ -65,6 +65,13 @@
                                     &middot; {{ $ticket->reporter->division->name }}
                                 @endif
                             </div>
+                            @if ($ticket->reporter?->email)
+                                <div class="mt-0.5 text-xs text-swiss-muted">
+                                    <a href="mailto:{{ $ticket->reporter->email }}" class="text-swiss-primary hover:underline">
+                                        {{ $ticket->reporter->email }}
+                                    </a>
+                                </div>
+                            @endif
                         </div>
 
                         <div>
@@ -190,7 +197,7 @@
                                 </span>
                                 <div class="min-w-0 flex-1">
                                     <div class="text-sm font-semibold text-swiss-text">
-                                        {{ $ticket->final_priority === null ? 'Menunggu Keputusan Prioritas & Penugasan Admin' : 'Menunggu Penugasan Teknisi PIC' }}
+                                        Menunggu Penanganan Teknisi
                                     </div>
                                     <div class="text-xs text-swiss-muted mt-0.5">Tahap aktif saat ini</div>
                                 </div>

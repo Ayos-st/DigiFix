@@ -224,7 +224,7 @@
                                     <x-status-badge :status="$task->status" />
                                     @if ($task->status === \App\Enums\TicketStatus::MenungguVerifikasi)
                                         <span class="text-xs font-medium text-swiss-muted">
-                                            {{ $isSelected ? 'Sedang dibuka · Menunggu Admin' : 'Menunggu Admin' }}
+                                            {{ $isSelected ? 'Sedang dibuka · Menunggu Verifikasi' : 'Menunggu Verifikasi' }}
                                         </span>
                                     @elseif ($isSelected)
                                         <span class="text-xs font-semibold text-swiss-primary">Sedang dibuka</span>
@@ -292,7 +292,7 @@
 
                             @if ($selectedTicket->activeAssignment?->notes)
                                 <div class="rounded-xl border border-swiss-border/80 bg-swiss-surface p-4 space-y-1">
-                                    <div class="text-xs font-semibold text-swiss-muted">Catatan Penugasan Admin</div>
+                                    <div class="text-xs font-semibold text-swiss-muted">Catatan Penugasan</div>
                                     <p class="text-sm text-swiss-text">{{ $selectedTicket->activeAssignment->notes }}</p>
                                 </div>
                             @endif
@@ -332,7 +332,7 @@
                                     <div class="text-sm font-semibold text-swiss-text">Status Pekerjaan</div>
                                     <div class="text-xs text-swiss-muted mt-0.5">
                                         @if ($selectedTicket->status === \App\Enums\TicketStatus::MenungguVerifikasi)
-                                            Menunggu verifikasi Admin sebelum tiket ditandai selesai.
+                                            Menunggu verifikasi pelapor sebelum tiket ditandai selesai.
                                         @else
                                             Diperbarui otomatis saat Anda mengajukan verifikasi selesai.
                                         @endif
@@ -345,7 +345,7 @@
                                 <div class="rounded-xl border border-priority-high-text/25 bg-priority-high-bg/60 p-4 space-y-1.5">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
                                         <span class="text-xs font-bold text-priority-high-text">
-                                            Dikembalikan oleh Admin untuk Perbaikan Lanjutan
+                                            Dikembalikan oleh Pelapor untuk Perbaikan Lanjutan
                                         </span>
                                         <span class="text-[11px] text-priority-high-text/80">
                                             {{ $latestReturnLog->created_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-' }}
@@ -421,7 +421,7 @@
                                             class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary"
                                         >{{ old('result') }}</textarea>
                                         <p class="text-[11px] text-swiss-muted mt-1">
-                                            Admin akan memeriksa catatan ini sebelum menandai tiket sebagai Selesai.
+                                            Pelapor akan memeriksa catatan ini sebelum tiket ditandai sebagai Selesai.
                                         </p>
                                         <x-input-error :messages="$errors->get('result')" class="mt-1" />
                                     </div>
@@ -449,9 +449,9 @@
                                 </form>
                             @else
                                 <div class="rounded-xl border border-swiss-border/80 bg-swiss-chip/40 p-4 space-y-1">
-                                    <div class="text-xs font-bold text-swiss-primary">Menunggu Verifikasi Admin</div>
+                                    <div class="text-xs font-bold text-swiss-primary">Menunggu Verifikasi Pelapor</div>
                                     <p class="text-xs text-swiss-muted leading-relaxed">
-                                        Pengajuan penyelesaian pekerjaan telah dikirim. Admin akan meninjau catatan hasil perbaikan Anda sebelum menutup tiket.
+                                        Pengajuan penyelesaian pekerjaan telah dikirim. Pelapor akan meninjau catatan hasil perbaikan Anda sebelum tiket ditandai selesai.
                                     </p>
                                 </div>
                             @endif

@@ -67,7 +67,8 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             ->get("/admin/tickets/{$ticket->id}")
             ->assertOk()
             ->assertSee('TKT-2026-0901')
-            ->assertSee('Fikri');
+            ->assertSee('Fikri')
+            ->assertSee($fikri->email);
         $this->post('/logout');
         // Deactivated account cannot log in
         $this->from('/login')
@@ -258,12 +259,12 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
 
         $this->assertSame(TicketStatus::MenungguVerifikasi, $ticket->refresh()->status);
 
-        // 5. Ilham verifies and completes the ticket
-        $this->actingAs($ilham)
-            ->post("/admin/tickets/{$ticket->id}/verify", [
+        // 5. Fikri (reporter owner) verifies and completes the ticket
+        $this->actingAs($fikri)
+            ->post("/tickets/{$ticket->id}/verify", [
                 'decision' => 'selesai',
             ])
-            ->assertRedirect(route('admin.verifications.index'));
+            ->assertRedirect(route('verifications.index'));
 
         $ticket->refresh();
         $this->assertSame(TicketStatus::Selesai, $ticket->status);

@@ -154,7 +154,7 @@ class TechnicianDashboardAndHistoryTest extends TestCase
             ->assertSee('Tugas Selesai')
             ->assertSee('+1 dibanding bulan lalu')
             ->assertSee('Tugas Aktif')
-            ->assertSee('1 menunggu verifikasi Admin')
+            ->assertSee('1 menunggu verifikasi pelapor')
             ->assertSee('Rata-rata Selesai')
             ->assertSee('3,0')
             ->assertSee('Lebih cepat dari target 4,5 jam')

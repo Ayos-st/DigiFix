@@ -142,10 +142,13 @@ class AuthorizationAndPoliciesTest extends TestCase
         $this->assertTrue(Gate::forUser($teknisi1)->allows('updateProgress', $openTicket));
         $this->assertFalse(Gate::forUser($teknisi2)->allows('updateProgress', $openTicket));
         $this->assertTrue(Gate::forUser($teknisi1)->allows('requestVerification', $openTicket));
+        $this->assertFalse(Gate::forUser($pelapor1)->allows('verify', $openTicket));
         $this->assertFalse(Gate::forUser($admin)->allows('verify', $openTicket));
 
         $openTicket->update(['status' => TicketStatus::MenungguVerifikasi]);
-        $this->assertTrue(Gate::forUser($admin)->allows('verify', $openTicket));
+        $this->assertTrue(Gate::forUser($pelapor1)->allows('verify', $openTicket));
+        $this->assertFalse(Gate::forUser($pelapor2)->allows('verify', $openTicket));
+        $this->assertFalse(Gate::forUser($admin)->allows('verify', $openTicket));
         $this->assertFalse(Gate::forUser($teknisi1)->allows('verify', $openTicket));
     }
 

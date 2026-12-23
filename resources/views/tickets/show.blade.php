@@ -10,10 +10,10 @@
             : null;
 
         $statusDescription = match ($ticket->status) {
-            \App\Enums\TicketStatus::MenungguPenugasan => 'Laporan Anda telah diterima dan sedang menunggu peninjauan serta penugasan teknisi oleh Admin.',
+            \App\Enums\TicketStatus::MenungguPenugasan => 'Laporan Anda telah diterima dan sedang menunggu teknisi untuk menangani.',
             \App\Enums\TicketStatus::DalamPengerjaan => 'Teknisi PIC sedang menangani perbaikan kerusakan pada laporan ini.',
-            \App\Enums\TicketStatus::MenungguVerifikasi => 'Perbaikan telah diselesaikan oleh teknisi dan sedang menunggu verifikasi akhir dari Admin.',
-            \App\Enums\TicketStatus::Selesai => 'Perbaikan telah selesai dan diverifikasi oleh Admin.',
+            \App\Enums\TicketStatus::MenungguVerifikasi => 'Perbaikan telah diselesaikan oleh teknisi dan sedang menunggu verifikasi Anda.',
+            \App\Enums\TicketStatus::Selesai => 'Perbaikan telah selesai dan diverifikasi.',
         };
 
         $locationParts = array_filter([
@@ -273,14 +273,29 @@
                             </div>
                         @else
                             <div class="rounded-xl border border-swiss-border/80 bg-swiss-bg/50 p-3">
-                                <div class="text-sm font-semibold text-swiss-text">Menunggu Admin</div>
+                                <div class="text-sm font-semibold text-swiss-text">Menunggu Teknisi</div>
                                 <div class="text-xs text-swiss-muted mt-0.5">
-                                    Belum ada teknisi PIC yang ditugaskan.
+                                    Belum ada teknisi yang menangani laporan ini.
                                 </div>
                             </div>
                         @endif
                     </div>
                 </section>
+
+                @if ($ticket->status === \App\Enums\TicketStatus::MenungguVerifikasi)
+                    <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-3">
+                        <h2 class="text-base font-bold text-swiss-text">Verifikasi Penyelesaian</h2>
+                        <p class="text-xs text-swiss-muted leading-relaxed">
+                            Teknisi telah menyelesaikan perbaikan. Periksa catatan hasil perbaikan melalui menu <span class="font-semibold text-swiss-text">Verifikasi Selesai</span> untuk menyetujui atau mengembalikan ke pengerjaan.
+                        </p>
+                        <a
+                            href="{{ route('verifications.index') }}"
+                            class="inline-flex items-center justify-center w-full px-4 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
+                        >
+                            Verifikasi Sekarang
+                        </a>
+                    </section>
+                @endif
 
                 @if ($ticket->status === \App\Enums\TicketStatus::Selesai)
                     <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-3">

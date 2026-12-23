@@ -52,6 +52,6 @@ class WorkLogController extends Controller
 
         return redirect()
             ->route('technician.tickets.index', ['tab' => 'tugas-saya', 'ticket' => $ticket->id])
-            ->with('success', "Tiket {$ticket->ticket_number} berhasil diajukan untuk verifikasi Admin.");
+            ->with('success', "Tiket {$ticket->ticket_number} berhasil diajukan untuk verifikasi pelapor.");
     }
 }

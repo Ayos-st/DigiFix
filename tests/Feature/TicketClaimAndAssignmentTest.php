@@ -360,10 +360,11 @@ class TicketClaimAndAssignmentTest extends TestCase
             ->assertDontSee('Permintaan Teknisi')
             ->assertDontSee('pengaju menunggu');
 
-        // Detail Tiket: manual assign is enabled without final_priority, no priority gate message
+        // Detail Tiket: manual assign is enabled without final_priority, displays reporter email, no priority gate message
         $this->actingAs($admin)
             ->get("/admin/tickets/{$ticket->id}")
             ->assertOk()
+            ->assertSee($pelapor->email)
             ->assertSee('Prioritas Final')
             ->assertSee('Simpan Prioritas Final')
             ->assertSee('Tugaskan Teknisi')

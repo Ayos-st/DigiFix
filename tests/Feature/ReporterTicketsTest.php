@@ -68,6 +68,7 @@ class ReporterTicketsTest extends TestCase
             ->get('/tickets')
             ->assertOk()
             ->assertSee('Tiket Saya')
+            ->assertSee('Verifikasi Selesai')
             ->assertSee('Beri Feedback')
             ->assertDontSee('Karyawan &amp; Divisi', false);
 
@@ -82,7 +83,7 @@ class ReporterTicketsTest extends TestCase
             ->get('/admin/dashboard')
             ->assertOk()
             ->assertSee('Semua Tiket')
-            ->assertSee('Verifikasi Selesai')
+            ->assertDontSee('Verifikasi Selesai')
             ->assertSee('Analitik Kepuasan')
             ->assertSee('Karyawan &amp; Divisi', false)
             ->assertSee('Kategori &amp; Lokasi', false);
@@ -152,7 +153,8 @@ class ReporterTicketsTest extends TestCase
             ->get('/tickets')
             ->assertOk()
             ->assertSee($waitingTicket->ticket_number)
-            ->assertSee('Menunggu Admin')
+            ->assertSee('Menunggu Teknisi')
+            ->assertDontSee('Menunggu Admin')
             ->assertSee($doneTicket->ticket_number)
             ->assertSee('Farhan')
             ->assertSee('Lihat Progres')
@@ -305,7 +307,8 @@ class ReporterTicketsTest extends TestCase
             ->assertOk()
             ->assertSee('TKT-2026-0042')
             ->assertSee('AC Ruang Server Bocor')
-            ->assertSee('Menunggu Admin')
+            ->assertSee('Menunggu Teknisi')
+            ->assertDontSee('Menunggu Admin')
             ->assertSee('Belum ditetapkan');
 
         $this->actingAs($pelapor2)

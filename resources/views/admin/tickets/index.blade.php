@@ -152,13 +152,6 @@
                             >
                                 Tinjau &amp; Tugaskan
                             </a>
-                        @elseif ($ticket->status === \App\Enums\TicketStatus::MenungguVerifikasi && Route::has('admin.verifications.index'))
-                            <a
-                                href="{{ route('admin.verifications.index') }}"
-                                class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
-                            >
-                                Verifikasi
-                            </a>
                         @else
                             <a
                                 href="{{ route('admin.tickets.show', $ticket) }}"

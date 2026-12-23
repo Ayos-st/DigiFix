@@ -159,18 +159,18 @@ class TicketWorkflowService
 
     public function verifyTicket(
         Ticket $ticket,
-        User $admin,
+        User $reporter,
         string $decision,
         ?string $note = null,
     ): TicketStatusLog {
-        return DB::transaction(function () use ($ticket, $admin, $decision, $note): TicketStatusLog {
+        return DB::transaction(function () use ($ticket, $reporter, $decision, $note): TicketStatusLog {
             $lockedTicket = Ticket::query()
                 ->whereKey($ticket->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $admin->isAdmin() || ! $admin->is_active) {
-                throw new HttpException(403, 'Hanya Admin aktif yang dapat memverifikasi tiket.');
+            if (! $reporter->isReporter() || ! $reporter->is_active || $lockedTicket->reported_by !== $reporter->id) {
+                throw new HttpException(403, 'Hanya pelapor pemilik tiket yang dapat memverifikasi tiket ini.');
             }
 
             $trimmedNote = $note !== null ? trim($note) : '';
@@ -179,13 +179,13 @@ class TicketWorkflowService
                 'selesai' => $this->transitionStatus(
                     ticket: $lockedTicket,
                     toStatus: TicketStatus::Selesai,
-                    actor: $admin,
-                    note: $trimmedNote !== '' ? $trimmedNote : 'Verifikasi penyelesaian disetujui oleh Admin.',
+                    actor: $reporter,
+                    note: $trimmedNote !== '' ? $trimmedNote : 'Verifikasi penyelesaian disetujui oleh Pelapor.',
                 ),
                 'kembalikan' => $this->transitionStatus(
                     ticket: $lockedTicket,
                     toStatus: TicketStatus::DalamPengerjaan,
-                    actor: $admin,
+                    actor: $reporter,
                     note: $trimmedNote,
                 ),
                 default => throw ValidationException::withMessages([
