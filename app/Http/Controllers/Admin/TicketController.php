@@ -26,19 +26,12 @@ class TicketController extends Controller
         $search = trim((string) $request->query('search', ''));
         $categoryFilter = (string) ($request->query('category_id', $request->query('category', '')));
         $priorityFilter = (string) $request->query('priority', '');
-        $statusFilter = (string) $request->query('status', '');
+        $statusFilter = (string) ($request->query('status') ?? $request->query('tab', ''));
 
         $resolvedPriority = Priority::tryFromInsensitive($priorityFilter);
-        $resolvedStatus = TicketStatus::tryFrom($statusFilter);
+        $resolvedStatus = TicketStatus::tryFrom(strtolower(trim($statusFilter)));
 
-        $tickets = Ticket::query()
-            ->with([
-                'category',
-                'location',
-                'reporter',
-                'activeAssignment.technician',
-                'latestAssignment.technician',
-            ])
+        $baseQuery = Ticket::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('ticket_number', 'like', "%{$search}%")
@@ -55,14 +48,51 @@ class TicketController extends Controller
             })
             ->when($resolvedPriority !== null, function ($query) use ($resolvedPriority) {
                 $query->where('final_priority', $resolvedPriority->value);
-            })
+            });
+
+        $tickets = (clone $baseQuery)
+            ->with([
+                'category',
+                'location',
+                'reporter',
+                'activeAssignment.technician',
+                'latestAssignment.technician',
+            ])
             ->when($resolvedStatus !== null, function ($query) use ($resolvedStatus) {
                 $query->where('status', $resolvedStatus->value);
             })
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
+            ->orderByPriorityAndRecency()
             ->paginate(15)
             ->withQueryString();
+
+        $statusCounts = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $baseTabQuery = array_filter([
+            'search' => $search !== '' ? $search : null,
+            'category_id' => ($categoryFilter !== '' && ctype_digit($categoryFilter)) ? $categoryFilter : null,
+            'priority' => $resolvedPriority?->value,
+        ], fn ($value) => $value !== null && $value !== '');
+
+        $statusTabs = [
+            [
+                'label' => 'Semua',
+                'href' => route('admin.tickets.index', $baseTabQuery),
+                'active' => $resolvedStatus === null,
+                'count' => (int) $statusCounts->sum(),
+            ],
+        ];
+
+        foreach (TicketStatus::cases() as $status) {
+            $statusTabs[] = [
+                'label' => $status->label(),
+                'href' => route('admin.tickets.index', array_merge($baseTabQuery, ['status' => $status->value])),
+                'active' => $resolvedStatus === $status,
+                'count' => (int) ($statusCounts[$status->value] ?? 0),
+            ];
+        }
 
         $totalTicketsCount = Ticket::query()->count();
 
@@ -72,6 +102,7 @@ class TicketController extends Controller
             'categories' => TicketCategory::active()->orderBy('name')->get(),
             'priorities' => Priority::cases(),
             'statuses' => TicketStatus::cases(),
+            'statusTabs' => $statusTabs,
             'search' => $search,
             'categoryFilter' => $categoryFilter,
             'priorityFilter' => $resolvedPriority?->value ?? '',

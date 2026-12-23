@@ -65,9 +65,12 @@
         <!-- Top 4 KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             <!-- Card 1: Tugas Selesai -->
-            <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
+            <a
+                href="{{ route('technician.history') }}"
+                class="group block bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3 hover:border-swiss-primary/50 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-swiss-primary/30"
+            >
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Tugas Selesai</span>
+                    <span class="text-xs font-semibold text-swiss-muted group-hover:text-swiss-primary transition">Tugas Selesai</span>
                     <span class="w-8 h-8 rounded-xl bg-status-done-bg text-status-done-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -76,12 +79,15 @@
                 </div>
                 <div class="text-3xl font-bold text-swiss-text">{{ $cards['completed_count'] }}</div>
                 <p class="text-xs text-swiss-muted">{{ $completedCaption }}</p>
-            </div>
+            </a>
 
             <!-- Card 2: Tugas Aktif -->
-            <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
+            <a
+                href="{{ route('technician.tickets.index', ['tab' => 'tugas-saya']) }}"
+                class="group block bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3 hover:border-swiss-primary/50 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-swiss-primary/30"
+            >
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Tugas Aktif</span>
+                    <span class="text-xs font-semibold text-swiss-muted group-hover:text-swiss-primary transition">Tugas Aktif</span>
                     <span class="w-8 h-8 rounded-xl bg-status-progress-bg text-status-progress-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -92,7 +98,7 @@
                 <p class="text-xs text-swiss-muted">
                     {{ $cards['waiting_verification_count'] }} menunggu verifikasi pelapor
                 </p>
-            </div>
+            </a>
 
             <!-- Card 3: Rata-rata Selesai -->
             <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">

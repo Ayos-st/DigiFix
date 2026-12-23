@@ -20,6 +20,10 @@
             action="{{ route('admin.tickets.index') }}"
             class="bg-swiss-surface border border-swiss-border rounded-2xl p-4"
         >
+            @if ($statusFilter !== '')
+                <input type="hidden" name="status" value="{{ $statusFilter }}" />
+            @endif
+
             <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                 <div class="relative flex-1">
                     <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-swiss-muted">
@@ -66,23 +70,9 @@
                         @endforeach
                     </select>
 
-                    <select
-                        name="status"
-                        aria-label="Filter Status"
-                        onchange="this.form.submit()"
-                        class="text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text px-3.5 py-2 pr-9 focus:border-swiss-primary focus:ring-swiss-primary"
-                    >
-                        <option value="">Semua Status</option>
-                        @foreach ($statuses as $status)
-                            <option value="{{ $status->value }}" @selected($statusFilter === $status->value)>
-                                {{ $status->label() }}
-                            </option>
-                        @endforeach
-                    </select>
-
-                    @if ($search !== '' || $categoryFilter !== '' || $priorityFilter !== '' || $statusFilter !== '')
+                    @if ($search !== '' || $categoryFilter !== '' || $priorityFilter !== '')
                         <a
-                            href="{{ route('admin.tickets.index') }}"
+                            href="{{ route('admin.tickets.index', $statusFilter !== '' ? ['status' => $statusFilter] : []) }}"
                             class="px-3 py-2 rounded-xl border border-swiss-border text-xs font-semibold text-swiss-muted hover:text-swiss-text hover:bg-swiss-bg transition whitespace-nowrap"
                         >
                             Reset
@@ -91,6 +81,11 @@
                 </div>
             </div>
         </form>
+
+        <!-- Status Tabs -->
+        <div>
+            <x-tabs :tabs="$statusTabs" />
+        </div>
 
         <x-table>
             <x-slot:head>

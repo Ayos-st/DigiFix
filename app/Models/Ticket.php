@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Priority;
 use App\Enums\TicketStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -67,6 +68,36 @@ class Ticket extends Model
         } while ($exists);
 
         return $candidate;
+    }
+
+    public function scopeOrderByPriorityAndRecency(Builder $query): Builder
+    {
+        $statusColumn = $query->qualifyColumn('status');
+        $priorityColumn = $query->qualifyColumn('final_priority');
+        $submittedAtColumn = $query->qualifyColumn('submitted_at');
+        $createdAtColumn = $query->qualifyColumn('created_at');
+        $idColumn = $query->qualifyColumn('id');
+
+        return $query
+            ->orderByRaw(
+                "CASE WHEN {$statusColumn} IN (?, ?) THEN 1 ELSE 0 END ASC",
+                [
+                    TicketStatus::Selesai->value,
+                    TicketStatus::Ditolak->value,
+                ]
+            )
+            ->orderByRaw(
+                "CASE WHEN {$priorityColumn} = ? THEN 1 WHEN {$priorityColumn} = ? THEN 2 WHEN {$priorityColumn} = ? THEN 3 WHEN {$priorityColumn} = ? THEN 4 ELSE 5 END ASC",
+                [
+                    Priority::Kritis->value,
+                    Priority::Tinggi->value,
+                    Priority::Sedang->value,
+                    Priority::Rendah->value,
+                ]
+            )
+            ->orderByDesc($submittedAtColumn)
+            ->orderByDesc($createdAtColumn)
+            ->orderByDesc($idColumn);
     }
 
     public function currentTechnician(): ?User

@@ -23,11 +23,13 @@ class TicketController extends Controller
     {
         Gate::authorize('viewAny', Ticket::class);
 
-        $statusFilter = (string) $request->query('status', '');
-        $resolvedStatus = TicketStatus::tryFrom($statusFilter);
+        $statusFilter = (string) ($request->query('status') ?? $request->query('tab', ''));
+        $resolvedStatus = TicketStatus::tryFrom(strtolower(trim($statusFilter)));
 
-        $tickets = Ticket::query()
-            ->where('reported_by', $request->user()->id)
+        $baseQuery = Ticket::query()
+            ->where('reported_by', $request->user()->id);
+
+        $tickets = (clone $baseQuery)
             ->with([
                 'category',
                 'location',
@@ -37,10 +39,32 @@ class TicketController extends Controller
             ->when($resolvedStatus !== null, function ($query) use ($resolvedStatus) {
                 $query->where('status', $resolvedStatus->value);
             })
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
+            ->orderByPriorityAndRecency()
             ->paginate(15)
             ->withQueryString();
+
+        $statusCounts = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $statusTabs = [
+            [
+                'label' => 'Semua',
+                'href' => route('tickets.index'),
+                'active' => $resolvedStatus === null,
+                'count' => (int) $statusCounts->sum(),
+            ],
+        ];
+
+        foreach (TicketStatus::cases() as $status) {
+            $statusTabs[] = [
+                'label' => $status->label(),
+                'href' => route('tickets.index', ['status' => $status->value]),
+                'active' => $resolvedStatus === $status,
+                'count' => (int) ($statusCounts[$status->value] ?? 0),
+            ];
+        }
 
         $categories = TicketCategory::active()
             ->orderBy('name')
@@ -54,6 +78,7 @@ class TicketController extends Controller
         return view('tickets.index', [
             'tickets' => $tickets,
             'statuses' => TicketStatus::cases(),
+            'statusTabs' => $statusTabs,
             'statusFilter' => $resolvedStatus?->value ?? '',
             'categories' => $categories,
             'locations' => $locations,

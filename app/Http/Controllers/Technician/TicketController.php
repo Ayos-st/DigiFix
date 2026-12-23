@@ -39,8 +39,7 @@ class TicketController extends Controller
                 'workLogs' => fn ($query) => $query->with('technician')->orderBy('created_at')->orderBy('id'),
                 'statusLogs' => fn ($query) => $query->with('changedBy')->orderBy('created_at')->orderBy('id'),
             ])
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
+            ->orderByPriorityAndRecency()
             ->get();
 
         $selectedTicket = null;
@@ -86,8 +85,7 @@ class TicketController extends Controller
             ->when($categoryFilter !== '' && ctype_digit($categoryFilter), function ($query) use ($categoryFilter) {
                 $query->where('category_id', (int) $categoryFilter);
             })
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
+            ->orderByPriorityAndRecency()
             ->get();
 
         $openTicketsCount = Ticket::query()
