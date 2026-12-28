@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\ClaimStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -14,7 +13,7 @@ return new class extends Migration
             $table->foreignId('ticket_id')->constrained('tickets')->cascadeOnDelete();
             $table->foreignId('technician_id')->constrained('users')->restrictOnDelete();
             $table->text('note')->nullable();
-            $table->string('status', 20)->default(ClaimStatus::Pending->value)->index();
+            $table->string('status', 20)->default('pending')->index();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('reviewed_at')->nullable();
             $table->timestamp('created_at')->useCurrent();

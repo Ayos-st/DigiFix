@@ -52,17 +52,9 @@ class TicketPolicy
         return $user->is_active && $user->isReporter();
     }
 
-    public function claim(User $user, Ticket $ticket): bool
+    public function take(User $user, Ticket $ticket): bool
     {
-        return $user->is_active
-            && $user->isTechnician()
-            && $ticket->status === TicketStatus::MenungguPenugasan
-            && ! $ticket->activeAssignment()->exists();
-    }
-
-    public function viewAiAnalysis(User $user, Ticket $ticket): bool
-    {
-        return $user->is_active && $user->isAdmin();
+        return $user->is_active && $user->isTechnician();
     }
 
     public function setPriority(User $user, Ticket $ticket): bool
@@ -71,6 +63,11 @@ class TicketPolicy
     }
 
     public function assign(User $user, Ticket $ticket): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
+    public function reject(User $user, Ticket $ticket): bool
     {
         return $user->is_active && $user->isAdmin();
     }
@@ -94,7 +91,8 @@ class TicketPolicy
     public function verify(User $user, Ticket $ticket): bool
     {
         return $user->is_active
-            && $user->isAdmin()
+            && $user->isReporter()
+            && $ticket->reported_by === $user->id
             && $ticket->status === TicketStatus::MenungguVerifikasi;
     }
 }

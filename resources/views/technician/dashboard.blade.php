@@ -65,9 +65,12 @@
         <!-- Top 4 KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             <!-- Card 1: Tugas Selesai -->
-            <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
+            <a
+                href="{{ route('technician.history') }}"
+                class="group block bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3 hover:border-swiss-primary/50 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-swiss-primary/30"
+            >
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Tugas Selesai</span>
+                    <span class="text-xs font-semibold text-swiss-muted group-hover:text-swiss-primary transition">Tugas Selesai</span>
                     <span class="w-8 h-8 rounded-xl bg-status-done-bg text-status-done-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -76,12 +79,15 @@
                 </div>
                 <div class="text-3xl font-bold text-swiss-text">{{ $cards['completed_count'] }}</div>
                 <p class="text-xs text-swiss-muted">{{ $completedCaption }}</p>
-            </div>
+            </a>
 
             <!-- Card 2: Tugas Aktif -->
-            <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
+            <a
+                href="{{ route('technician.tickets.index', ['tab' => 'tugas-saya']) }}"
+                class="group block bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3 hover:border-swiss-primary/50 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-swiss-primary/30"
+            >
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Tugas Aktif</span>
+                    <span class="text-xs font-semibold text-swiss-muted group-hover:text-swiss-primary transition">Tugas Aktif</span>
                     <span class="w-8 h-8 rounded-xl bg-status-progress-bg text-status-progress-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -90,9 +96,9 @@
                 </div>
                 <div class="text-3xl font-bold text-swiss-text">{{ $cards['active_tasks_count'] }}</div>
                 <p class="text-xs text-swiss-muted">
-                    {{ $cards['waiting_verification_count'] }} menunggu verifikasi Admin
+                    {{ $cards['waiting_verification_count'] }} menunggu verifikasi pelapor
                 </p>
-            </div>
+            </a>
 
             <!-- Card 3: Rata-rata Selesai -->
             <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
@@ -133,93 +139,43 @@
             </div>
         </div>
 
-        <!-- Bottom 2-Column Section -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Left: Pekerjaan Selesai per Kategori -->
-            <section class="lg:col-span-7 bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-5">
-                <div>
-                    <h2 class="text-base font-bold text-swiss-text">Pekerjaan Selesai per Kategori</h2>
-                    <p class="text-xs text-swiss-muted mt-0.5">
-                        Kontribusi perbaikan Anda pada {{ mb_strtolower($metrics['period']['label']) }}
-                    </p>
+        <!-- Bottom Section: Pekerjaan Selesai per Kategori -->
+        <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-5">
+            <div>
+                <h2 class="text-base font-bold text-swiss-text">Pekerjaan Selesai per Kategori</h2>
+                <p class="text-xs text-swiss-muted mt-0.5">
+                    Kontribusi perbaikan Anda pada {{ mb_strtolower($metrics['period']['label']) }}
+                </p>
+            </div>
+
+            @if ($metrics['completed_by_category']->isEmpty())
+                <div class="rounded-xl bg-swiss-bg/60 p-6 text-center text-sm text-swiss-muted">
+                    Belum ada pekerjaan selesai pada periode ini.
                 </div>
-
-                @if ($metrics['completed_by_category']->isEmpty())
-                    <div class="rounded-xl bg-swiss-bg/60 p-6 text-center text-sm text-swiss-muted">
-                        Belum ada pekerjaan selesai pada periode ini.
-                    </div>
-                @else
-                    <div class="space-y-4">
-                        @foreach ($metrics['completed_by_category'] as $category)
-                            @php
-                                $pctFormatted = rtrim(rtrim(number_format((float) $category['percentage'], 1, ',', '.'), '0'), ',');
-                                $barColor = $categoryBarColors[$loop->index % count($categoryBarColors)];
-                            @endphp
-                            <div class="space-y-1.5">
-                                <div class="flex items-center justify-between gap-3 text-sm">
-                                    <span class="font-medium text-swiss-text">{{ $category['name'] }}</span>
-                                    <span class="text-xs font-semibold text-swiss-muted whitespace-nowrap">
-                                        {{ $category['count'] }} tiket ({{ $pctFormatted }}%)
-                                    </span>
-                                </div>
-                                <div class="h-2.5 w-full rounded-full bg-swiss-bg overflow-hidden">
-                                    <div
-                                        class="h-full rounded-full {{ $barColor }} transition-all duration-300"
-                                        style="width: {{ min(100, max(0, (float) $category['percentage'])) }}%"
-                                    ></div>
-                                </div>
+            @else
+                <div class="space-y-4">
+                    @foreach ($metrics['completed_by_category'] as $category)
+                        @php
+                            $pctFormatted = rtrim(rtrim(number_format((float) $category['percentage'], 1, ',', '.'), '0'), ',');
+                            $barColor = $categoryBarColors[$loop->index % count($categoryBarColors)];
+                        @endphp
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <span class="font-medium text-swiss-text">{{ $category['name'] }}</span>
+                                <span class="text-xs font-semibold text-swiss-muted whitespace-nowrap">
+                                    {{ $category['count'] }} tiket ({{ $pctFormatted }}%)
+                                </span>
                             </div>
-                        @endforeach
-                    </div>
-                @endif
-            </section>
-
-            <!-- Right: Status Pengajuan Ambil Tiket -->
-            <section class="lg:col-span-5 bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4">
-                <div>
-                    <h2 class="text-base font-bold text-swiss-text">Status Pengajuan Ambil Tiket</h2>
-                    <p class="text-xs text-swiss-muted mt-0.5">
-                        Tiket terbuka yang sedang Anda ajukan ke Admin
-                    </p>
+                            <div class="h-2.5 w-full rounded-full bg-swiss-bg overflow-hidden">
+                                <div
+                                    class="h-full rounded-full {{ $barColor }} transition-all duration-300"
+                                    style="width: {{ min(100, max(0, (float) $category['percentage'])) }}%"
+                                ></div>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
-
-                @if ($metrics['pending_claims']->isEmpty())
-                    <div class="rounded-xl bg-swiss-bg/60 p-5 text-center space-y-2.5">
-                        <p class="text-xs text-swiss-muted">
-                            Anda tidak memiliki pengajuan ambil tiket yang sedang menunggu persetujuan.
-                        </p>
-                        <a
-                            href="{{ route('technician.tickets.index', ['tab' => 'terbuka']) }}"
-                            class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-swiss-border bg-swiss-surface text-xs font-semibold text-swiss-text hover:bg-swiss-bg transition"
-                        >
-                            Lihat Tiket Terbuka
-                        </a>
-                    </div>
-                @else
-                    <div class="space-y-3">
-                        @foreach ($metrics['pending_claims'] as $claim)
-                            @php
-                                $claimTicket = $claim->ticket;
-                            @endphp
-                            <div class="rounded-xl bg-swiss-bg/70 p-4 flex items-center justify-between gap-3">
-                                <div class="min-w-0 space-y-0.5">
-                                    <div class="text-xs font-medium text-swiss-muted">
-                                        {{ $claimTicket?->ticket_number ?? '-' }}
-                                    </div>
-                                    <div class="text-sm font-bold text-swiss-text truncate">
-                                        {{ $claimTicket?->title ?? '-' }}
-                                    </div>
-                                    <div class="text-xs text-swiss-muted truncate">
-                                        {{ $claimTicket?->category?->name ?? '-' }}
-                                    </div>
-                                </div>
-
-                                <x-badge variant="warning" class="shrink-0">Menunggu Admin</x-badge>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </section>
-        </div>
+            @endif
+        </section>
     </div>
 </x-app-layout>

@@ -2,13 +2,10 @@
 
 namespace App\Providers;
 
-use App\Enums\ClaimStatus;
 use App\Enums\TicketStatus;
 use App\Models\Feedback;
 use App\Models\Ticket;
-use App\Models\TicketClaim;
 use App\Policies\FeedbackPolicy;
-use App\Policies\TicketClaimPolicy;
 use App\Policies\TicketPolicy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +28,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Ticket::class, TicketPolicy::class);
-        Gate::policy(TicketClaim::class, TicketClaimPolicy::class);
         Gate::policy(Feedback::class, FeedbackPolicy::class);
 
         View::composer('layouts.app', function ($view): void {
@@ -48,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
                     'my_tickets' => Ticket::query()
                         ->where('reported_by', $user->id)
                         ->count(),
+                    'pending_verifications' => Ticket::query()
+                        ->where('reported_by', $user->id)
+                        ->where('status', TicketStatus::MenungguVerifikasi)
+                        ->count(),
                     'pending_feedback' => Ticket::query()
                         ->where('reported_by', $user->id)
                         ->where('status', TicketStatus::Selesai)
@@ -60,14 +60,7 @@ class AppServiceProvider extends ServiceProvider
                         ->whereHas('activeAssignment', fn ($query) => $query->where('technician_id', $user->id))
                         ->count(),
                 ],
-                $user->isAdmin() => [
-                    'pending_claims' => TicketClaim::query()
-                        ->where('status', ClaimStatus::Pending)
-                        ->count(),
-                    'pending_verifications' => Ticket::query()
-                        ->where('status', TicketStatus::MenungguVerifikasi)
-                        ->count(),
-                ],
+                $user->isAdmin() => [],
                 default => [],
             };
 

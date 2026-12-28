@@ -12,7 +12,7 @@
             <div>
                 <h3 class="text-lg font-bold text-swiss-text">Buat Laporan Kerusakan Baru</h3>
                 <p class="text-xs text-swiss-muted mt-0.5">
-                    Lengkapi detail kerusakan fasilitas agar tim Admin dapat segera menugaskan teknisi PIC.
+                    Lengkapi detail kerusakan fasilitas agar tim teknisi dapat segera menanganinya.
                 </p>
             </div>
             <button

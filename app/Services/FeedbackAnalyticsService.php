@@ -144,6 +144,7 @@ class FeedbackAnalyticsService
         $end = $resolvedPeriod['end'];
 
         $feedbackQuery = Feedback::query()
+            ->whereHas('ticket', fn ($query) => $query->where('status', '!=', TicketStatus::Ditolak->value))
             ->when($start !== null && $end !== null, function ($query) use ($start, $end): void {
                 $query->whereBetween('submitted_at', [$start, $end]);
             });

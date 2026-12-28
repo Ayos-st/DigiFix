@@ -10,11 +10,16 @@
             : null;
 
         $statusDescription = match ($ticket->status) {
-            \App\Enums\TicketStatus::MenungguPenugasan => 'Laporan Anda telah diterima dan sedang menunggu peninjauan serta penugasan teknisi oleh Admin.',
+            \App\Enums\TicketStatus::MenungguPenugasan => 'Laporan Anda telah diterima dan sedang menunggu teknisi untuk menangani.',
             \App\Enums\TicketStatus::DalamPengerjaan => 'Teknisi PIC sedang menangani perbaikan kerusakan pada laporan ini.',
-            \App\Enums\TicketStatus::MenungguVerifikasi => 'Perbaikan telah diselesaikan oleh teknisi dan sedang menunggu verifikasi akhir dari Admin.',
-            \App\Enums\TicketStatus::Selesai => 'Perbaikan telah selesai dan diverifikasi oleh Admin.',
+            \App\Enums\TicketStatus::MenungguVerifikasi => 'Perbaikan telah diselesaikan oleh teknisi dan sedang menunggu verifikasi Anda.',
+            \App\Enums\TicketStatus::Selesai => 'Perbaikan telah selesai dan diverifikasi.',
+            \App\Enums\TicketStatus::Ditolak => 'Laporan ini ditolak oleh Admin. Silakan periksa alasan penolakan di bawah.',
         };
+
+        $rejectionLog = $ticket->statusLogs
+            ->filter(fn ($log) => $log->to_status === \App\Enums\TicketStatus::Ditolak)
+            ->last();
 
         $locationParts = array_filter([
             $ticket->location?->name,
@@ -48,6 +53,28 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- Left Column: Info, Attachments, Timeline & Work Logs -->
             <div class="lg:col-span-8 space-y-6">
+                @if ($ticket->status === \App\Enums\TicketStatus::Ditolak)
+                    <section class="bg-priority-critical-bg/50 border border-priority-critical-text/20 rounded-2xl p-6 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-base font-bold text-priority-critical-text">Tiket Ditolak</h2>
+                            @if ($rejectionLog?->created_at)
+                                <span class="text-xs text-swiss-muted">
+                                    {{ $rejectionLog->created_at->locale('id')->translatedFormat('d M Y, H:i') }}
+                                    @if ($rejectionLog->changedBy)
+                                        &middot; Oleh {{ $rejectionLog->changedBy->name }}
+                                    @endif
+                                </span>
+                            @endif
+                        </div>
+                        @if ($rejectionLog?->note)
+                            <div class="rounded-xl bg-swiss-surface border border-priority-critical-text/20 p-3.5 space-y-1">
+                                <div class="text-xs font-semibold text-priority-critical-text">Alasan Penolakan</div>
+                                <p class="text-sm text-swiss-text leading-relaxed whitespace-pre-line">{{ $rejectionLog->note }}</p>
+                            </div>
+                        @endif
+                    </section>
+                @endif
+
                 <!-- Informasi Laporan Kerusakan -->
                 <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-swiss-border/60">
@@ -145,17 +172,25 @@
                                     $isLatest = $loop->last;
                                 @endphp
                                 <div class="flex items-start gap-3">
-                                    <span class="mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 {{ $isLatest ? 'bg-status-waiting-bg text-status-waiting-text' : 'bg-status-done-bg text-status-done-text' }}">
-                                        @if ($isLatest && $ticket->status !== \App\Enums\TicketStatus::Selesai)
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
-                                        @else
+                                    @if ($log->to_status === \App\Enums\TicketStatus::Ditolak)
+                                        <span class="mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 bg-priority-critical-bg text-priority-critical-text">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                             </svg>
-                                        @endif
-                                    </span>
+                                        </span>
+                                    @else
+                                        <span class="mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 {{ $isLatest ? 'bg-status-waiting-bg text-status-waiting-text' : 'bg-status-done-bg text-status-done-text' }}">
+                                            @if ($isLatest && $ticket->status !== \App\Enums\TicketStatus::Selesai)
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                            @else
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            @endif
+                                        </span>
+                                    @endif
                                     <div class="min-w-0 flex-1">
                                         <div class="text-sm font-semibold text-swiss-text">
                                             {{ $log->to_status->label() }}
@@ -271,16 +306,38 @@
                                     </div>
                                 </div>
                             </div>
+                        @elseif ($ticket->status === \App\Enums\TicketStatus::Ditolak)
+                            <div class="rounded-xl border border-swiss-border/80 bg-swiss-bg/50 p-3">
+                                <div class="text-sm font-semibold text-swiss-text">Tidak Ditugaskan</div>
+                                <div class="text-xs text-swiss-muted mt-0.5">
+                                    Tiket ini telah ditolak oleh Admin.
+                                </div>
+                            </div>
                         @else
                             <div class="rounded-xl border border-swiss-border/80 bg-swiss-bg/50 p-3">
-                                <div class="text-sm font-semibold text-swiss-text">Menunggu Admin</div>
+                                <div class="text-sm font-semibold text-swiss-text">Menunggu Teknisi</div>
                                 <div class="text-xs text-swiss-muted mt-0.5">
-                                    Belum ada teknisi PIC yang ditugaskan.
+                                    Belum ada teknisi yang menangani laporan ini.
                                 </div>
                             </div>
                         @endif
                     </div>
                 </section>
+
+                @if ($ticket->status === \App\Enums\TicketStatus::MenungguVerifikasi)
+                    <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-3">
+                        <h2 class="text-base font-bold text-swiss-text">Verifikasi Penyelesaian</h2>
+                        <p class="text-xs text-swiss-muted leading-relaxed">
+                            Teknisi telah menyelesaikan perbaikan. Periksa catatan hasil perbaikan melalui menu <span class="font-semibold text-swiss-text">Verifikasi Selesai</span> untuk menyetujui atau mengembalikan ke pengerjaan.
+                        </p>
+                        <a
+                            href="{{ route('verifications.index') }}"
+                            class="inline-flex items-center justify-center w-full px-4 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
+                        >
+                            Verifikasi Sekarang
+                        </a>
+                    </section>
+                @endif
 
                 @if ($ticket->status === \App\Enums\TicketStatus::Selesai)
                     <section class="bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-3">

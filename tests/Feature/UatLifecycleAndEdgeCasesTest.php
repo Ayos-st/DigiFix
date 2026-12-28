@@ -2,21 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\TicketStatus;
 use App\Models\Division;
 use App\Models\Location;
 use App\Models\Ticket;
-use App\Models\TicketAiAnalysis;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class UatLifecycleAndEdgeCasesTest extends TestCase
@@ -72,7 +67,8 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             ->get("/admin/tickets/{$ticket->id}")
             ->assertOk()
             ->assertSee('TKT-2026-0901')
-            ->assertSee('Fikri');
+            ->assertSee('Fikri')
+            ->assertSee($fikri->email);
         $this->post('/logout');
         // Deactivated account cannot log in
         $this->from('/login')
@@ -86,20 +82,9 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_uat_06_ai_timeout_allows_manual_priority_and_assignment_by_admin(): void
+    public function test_uat_06_reporter_submits_ticket_and_admin_sets_priority_and_assigns_manually(): void
     {
         $this->seed(DatabaseSeeder::class);
-
-        config([
-            'digifix.ai.provider' => 'gemini',
-            'digifix.ai.model' => 'gemini-3.5-flash-lite',
-            'digifix.ai.api_key' => 'fake-key',
-            'digifix.ai.timeout_seconds' => 8,
-        ]);
-
-        Http::fake(function () {
-            throw new ConnectionException('Connection timed out after 8000 milliseconds');
-        });
 
         $admin = User::where('email', 'ilham@digision.id')->firstOrFail();
         $tinto = User::where('email', 'tinto@digision.id')->firstOrFail();
@@ -119,14 +104,12 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             ->assertRedirect(route('tickets.index'));
 
         $ticket = Ticket::where('title', 'Pipa Pantry Bocor Deras')->firstOrFail();
-        $this->assertNull($ticket->ai_priority);
-        $this->assertSame('timeout', $ticket->latestAiAnalysis->processing_status);
+        $this->assertNull($ticket->final_priority);
 
-        // Admin sets final priority manually without override reason because ai_priority is null
+        // Admin sets final priority manually
         $this->actingAs($admin)
             ->patch("/admin/tickets/{$ticket->id}/priority", [
                 'final_priority' => Priority::Tinggi->value,
-                'priority_override_reason' => '',
             ])
             ->assertRedirect(route('admin.tickets.show', $ticket));
 
@@ -144,7 +127,7 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
         $this->assertSame(TicketStatus::DalamPengerjaan, $ticket->refresh()->status);
     }
 
-    public function test_uat_09_and_uat_17_manual_assign_auto_rejects_pending_claims_and_approve_succeeds_after_priority_set(): void
+    public function test_uat_09_and_uat_17_direct_take_and_manual_assign_work_without_priority_gate(): void
     {
         $this->seed(DatabaseSeeder::class);
 
@@ -155,7 +138,7 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
         $category = TicketCategory::firstOrFail();
         $location = Location::firstOrFail();
 
-        // Ticket A for UAT-17: 422 before final_priority, then succeeds after final_priority is set
+        // Ticket A: technician takes directly without final_priority, then Admin sets priority
         $ticketA = Ticket::create([
             'ticket_number' => 'TKT-2026-0910',
             'reported_by' => $fikri->id,
@@ -165,23 +148,22 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             'description' => 'Tidak menyala.',
             'impact' => 'Tinggi',
             'safety_risk' => false,
-            'ai_priority' => Priority::Tinggi,
             'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
             'submitted_at' => now(),
         ]);
 
-        $claimA = TicketClaim::create([
+        $this->actingAs($farhan)
+            ->post("/technician/tickets/{$ticketA->id}/take")
+            ->assertRedirect(route('technician.tickets.index', ['tab' => 'tugas-saya', 'ticket' => $ticketA->id]));
+
+        $this->assertSame(TicketStatus::DalamPengerjaan, $ticketA->refresh()->status);
+        $this->assertDatabaseHas('ticket_assignments', [
             'ticket_id' => $ticketA->id,
             'technician_id' => $farhan->id,
-            'status' => ClaimStatus::Pending,
-            'created_at' => now(),
+            'assigned_by' => $farhan->id,
+            'ended_at' => null,
         ]);
-
-        $this->actingAs($admin)
-            ->post("/admin/claims/{$claimA->id}/approve")
-            ->assertStatus(422)
-            ->assertSee('Tetapkan prioritas final terlebih dahulu');
 
         $this->actingAs($admin)
             ->patch("/admin/tickets/{$ticketA->id}/priority", [
@@ -189,14 +171,9 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             ])
             ->assertRedirect(route('admin.tickets.show', $ticketA));
 
-        $this->actingAs($admin)
-            ->post("/admin/claims/{$claimA->id}/approve")
-            ->assertRedirect(route('admin.tickets.index', ['tab' => 'permintaan']));
+        $this->assertSame(Priority::Tinggi, $ticketA->refresh()->final_priority);
 
-        $this->assertSame(ClaimStatus::Approved, $claimA->refresh()->status);
-        $this->assertSame(TicketStatus::DalamPengerjaan, $ticketA->refresh()->status);
-
-        // Ticket B for UAT-09: manual assign rejects existing pending claims
+        // Ticket B: Admin manually assigns without final_priority
         $ticketB = Ticket::create([
             'ticket_number' => 'TKT-2026-0911',
             'reported_by' => $fikri->id,
@@ -206,17 +183,9 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             'description' => 'Pintu susah ditutup.',
             'impact' => 'Sedang',
             'safety_risk' => false,
-            'final_priority' => Priority::Sedang,
-            'priority_set_at' => now(),
+            'final_priority' => null,
             'status' => TicketStatus::MenungguPenugasan,
             'submitted_at' => now(),
-        ]);
-
-        $farhanClaimB = TicketClaim::create([
-            'ticket_id' => $ticketB->id,
-            'technician_id' => $farhan->id,
-            'status' => ClaimStatus::Pending,
-            'created_at' => now(),
         ]);
 
         $this->actingAs($admin)
@@ -226,11 +195,11 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             ])
             ->assertRedirect(route('admin.tickets.show', $ticketB));
 
-        $this->assertSame(ClaimStatus::Rejected, $farhanClaimB->refresh()->status);
         $this->assertSame(TicketStatus::DalamPengerjaan, $ticketB->refresh()->status);
         $this->assertDatabaseHas('ticket_assignments', [
             'ticket_id' => $ticketB->id,
             'technician_id' => $tinto->id,
+            'assigned_by' => $admin->id,
             'ended_at' => null,
         ]);
     }
@@ -238,26 +207,6 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
     public function test_end_to_end_demo_lifecycle_from_report_to_feedback_and_dashboards(): void
     {
         $this->seed(DatabaseSeeder::class);
-
-        config([
-            'digifix.ai.provider' => 'gemini',
-            'digifix.ai.model' => 'gemini-3.5-flash-lite',
-            'digifix.ai.api_key' => 'demo-key',
-            'digifix.ai.timeout_seconds' => 8,
-        ]);
-
-        Http::fake([
-            'https://generativelanguage.googleapis.com/*' => Http::response([
-                'candidates' => [[
-                    'content' => ['parts' => [[
-                        'text' => json_encode([
-                            'priority' => 'Kritis',
-                            'rationale' => 'Risiko korsleting pada ruang server.',
-                        ]),
-                    ]]],
-                ]],
-            ], 200),
-        ]);
 
         $ilham = User::where('email', 'ilham@digision.id')->firstOrFail();
         $farhan = User::where('email', 'farhan@digision.id')->firstOrFail();
@@ -279,34 +228,26 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
             ->assertRedirect(route('tickets.index'));
 
         $ticket = Ticket::firstOrFail();
-        $this->assertSame(Priority::Kritis, $ticket->ai_priority);
         $this->assertSame(TicketStatus::MenungguPenugasan, $ticket->status);
 
-        // 2. Farhan & Tinto claim the ticket
-        $this->actingAs($farhan)->post("/technician/tickets/{$ticket->id}/claims")->assertRedirect();
-        $this->actingAs($tinto)->post("/technician/tickets/{$ticket->id}/claims")->assertRedirect();
+        // 2. Tinto takes the ticket directly; Farhan who tries after gets taken error
+        $this->actingAs($tinto)
+            ->post("/technician/tickets/{$ticket->id}/take")
+            ->assertRedirect(route('technician.tickets.index', ['tab' => 'tugas-saya', 'ticket' => $ticket->id]));
 
-        $tintoClaim = TicketClaim::where('ticket_id', $ticket->id)
-            ->where('technician_id', $tinto->id)
-            ->firstOrFail();
-        $farhanClaim = TicketClaim::where('ticket_id', $ticket->id)
-            ->where('technician_id', $farhan->id)
-            ->firstOrFail();
+        $this->actingAs($farhan)
+            ->post("/technician/tickets/{$ticket->id}/take")
+            ->assertRedirect(route('technician.tickets.index', ['tab' => 'terbuka']))
+            ->assertSessionHas('error');
 
-        // 3. Ilham sets final_priority and approves Tinto
+        $this->assertSame(TicketStatus::DalamPengerjaan, $ticket->refresh()->status);
+
+        // 3. Ilham sets final_priority anytime
         $this->actingAs($ilham)
             ->patch("/admin/tickets/{$ticket->id}/priority", [
                 'final_priority' => Priority::Kritis->value,
             ])
             ->assertRedirect();
-
-        $this->actingAs($ilham)
-            ->post("/admin/claims/{$tintoClaim->id}/approve")
-            ->assertRedirect();
-
-        $this->assertSame(ClaimStatus::Approved, $tintoClaim->refresh()->status);
-        $this->assertSame(ClaimStatus::Rejected, $farhanClaim->refresh()->status);
-        $this->assertSame(TicketStatus::DalamPengerjaan, $ticket->refresh()->status);
 
         // 4. Tinto logs work and requests verification
         $this->actingAs($tinto)
@@ -318,12 +259,12 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
 
         $this->assertSame(TicketStatus::MenungguVerifikasi, $ticket->refresh()->status);
 
-        // 5. Ilham verifies and completes the ticket
-        $this->actingAs($ilham)
-            ->post("/admin/tickets/{$ticket->id}/verify", [
+        // 5. Fikri (reporter owner) verifies and completes the ticket
+        $this->actingAs($fikri)
+            ->post("/tickets/{$ticket->id}/verify", [
                 'decision' => 'selesai',
             ])
-            ->assertRedirect(route('admin.verifications.index'));
+            ->assertRedirect(route('verifications.index'));
 
         $ticket->refresh();
         $this->assertSame(TicketStatus::Selesai, $ticket->status);
@@ -344,8 +285,7 @@ class UatLifecycleAndEdgeCasesTest extends TestCase
         $this->actingAs($ilham)
             ->get('/admin/dashboard')
             ->assertOk()
-            ->assertSee('4,8')
-            ->assertSee('Akurasi persetujuan rekomendasi AI oleh Admin: 100%');
+            ->assertSee('4,8');
 
         $this->actingAs($ilham)
             ->get('/admin/analytics')

@@ -16,13 +16,29 @@
         ];
     @endphp
 
-    <div class="space-y-6">
+    <div
+        x-data="{
+            takeAction: null,
+            takeTicketNumber: '',
+            takeTicketTitle: '',
+            openTakeModal(config) {
+                this.takeAction = config.action;
+                this.takeTicketNumber = config.ticketNumber;
+                this.takeTicketTitle = config.ticketTitle;
+            },
+            closeTakeModal() {
+                this.takeAction = null;
+            }
+        }"
+        @keydown.escape.window="closeTakeModal()"
+        class="space-y-6"
+    >
         <!-- Page Header -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold text-swiss-text">Tiket &amp; Tugas</h1>
                 <p class="text-sm text-swiss-muted mt-1">
-                    Kelola tugas perbaikan aktif Anda dan ajukan penanganan tiket fasilitas yang terbuka.
+                    Kelola tugas perbaikan aktif Anda dan ambil tiket fasilitas yang terbuka.
                 </p>
             </div>
 
@@ -30,12 +46,6 @@
                 {{ $activeTasksCount }} Tugas Aktif &middot; {{ $openTicketsCount }} Tiket Terbuka
             </x-badge>
         </div>
-
-        @error('claim')
-            <div class="rounded-xl border border-priority-critical-text/20 bg-priority-critical-bg px-4 py-3 text-sm font-medium text-priority-critical-text">
-                {{ $message }}
-            </div>
-        @enderror
 
         <!-- Segmented Tabs -->
         <div>
@@ -107,9 +117,6 @@
 
                 @forelse ($openTickets as $ticket)
                     @php
-                        $hasPendingClaim = $ticket->claims->contains(
-                            fn ($claim) => $claim->status === \App\Enums\ClaimStatus::Pending
-                        );
                         $locationParts = array_filter([
                             $ticket->location?->building,
                             $ticket->location?->name,
@@ -132,34 +139,25 @@
                         </td>
 
                         <td class="py-4 px-4 whitespace-nowrap align-middle">
-                            {{-- Teknisi hanya melihat final_priority; jangan tampilkan rekomendasi AI --}}
                             <x-priority-badge :priority="$ticket->final_priority" fallback="Belum ditetapkan" />
                         </td>
 
                         <td class="py-4 px-4 whitespace-nowrap align-middle">
-                            @if ($hasPendingClaim)
-                                <x-badge variant="warning">Diajukan Anda</x-badge>
-                            @else
-                                <x-badge variant="neutral">Terbuka</x-badge>
-                            @endif
+                            <x-badge variant="neutral">Terbuka</x-badge>
                         </td>
 
                         <td class="py-4 px-6 text-right whitespace-nowrap align-middle">
-                            @if ($hasPendingClaim)
-                                <span class="text-xs font-medium text-swiss-muted">
-                                    Menunggu Persetujuan Admin
-                                </span>
-                            @else
-                                <form method="POST" action="{{ route('technician.tickets.claims.store', $ticket) }}" class="inline">
-                                    @csrf
-                                    <button
-                                        type="submit"
-                                        class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
-                                    >
-                                        Ajukan Ambil Tiket
-                                    </button>
-                                </form>
-                            @endif
+                            <button
+                                type="button"
+                                @click="openTakeModal({
+                                    action: @js(route('technician.tickets.take', $ticket)),
+                                    ticketNumber: @js($ticket->ticket_number),
+                                    ticketTitle: @js($ticket->title)
+                                })"
+                                class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
+                            >
+                                Ambil Tiket
+                            </button>
                         </td>
                     </tr>
                 @empty
@@ -181,7 +179,7 @@
                 <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-10 text-center space-y-3">
                     <div class="text-base font-bold text-swiss-text">Belum ada tugas perbaikan aktif</div>
                     <p class="text-sm text-swiss-muted max-w-md mx-auto">
-                        Anda belum memiliki tiket yang sedang ditangani. Periksa tab Tiket Terbuka untuk mengajukan pengambilan tiket baru.
+                        Anda belum memiliki tiket yang sedang ditangani. Periksa tab Tiket Terbuka untuk mengambil tiket baru.
                     </p>
                     <div class="pt-1">
                         <a
@@ -226,7 +224,7 @@
                                     <x-status-badge :status="$task->status" />
                                     @if ($task->status === \App\Enums\TicketStatus::MenungguVerifikasi)
                                         <span class="text-xs font-medium text-swiss-muted">
-                                            {{ $isSelected ? 'Sedang dibuka · Menunggu Admin' : 'Menunggu Admin' }}
+                                            {{ $isSelected ? 'Sedang dibuka · Menunggu Verifikasi' : 'Menunggu Verifikasi' }}
                                         </span>
                                     @elseif ($isSelected)
                                         <span class="text-xs font-semibold text-swiss-primary">Sedang dibuka</span>
@@ -294,7 +292,7 @@
 
                             @if ($selectedTicket->activeAssignment?->notes)
                                 <div class="rounded-xl border border-swiss-border/80 bg-swiss-surface p-4 space-y-1">
-                                    <div class="text-xs font-semibold text-swiss-muted">Catatan Penugasan Admin</div>
+                                    <div class="text-xs font-semibold text-swiss-muted">Catatan Penugasan</div>
                                     <p class="text-sm text-swiss-text">{{ $selectedTicket->activeAssignment->notes }}</p>
                                 </div>
                             @endif
@@ -334,7 +332,7 @@
                                     <div class="text-sm font-semibold text-swiss-text">Status Pekerjaan</div>
                                     <div class="text-xs text-swiss-muted mt-0.5">
                                         @if ($selectedTicket->status === \App\Enums\TicketStatus::MenungguVerifikasi)
-                                            Menunggu verifikasi Admin sebelum tiket ditandai selesai.
+                                            Menunggu verifikasi pelapor sebelum tiket ditandai selesai.
                                         @else
                                             Diperbarui otomatis saat Anda mengajukan verifikasi selesai.
                                         @endif
@@ -347,7 +345,7 @@
                                 <div class="rounded-xl border border-priority-high-text/25 bg-priority-high-bg/60 p-4 space-y-1.5">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
                                         <span class="text-xs font-bold text-priority-high-text">
-                                            Dikembalikan oleh Admin untuk Perbaikan Lanjutan
+                                            Dikembalikan oleh Pelapor untuk Perbaikan Lanjutan
                                         </span>
                                         <span class="text-[11px] text-priority-high-text/80">
                                             {{ $latestReturnLog->created_at?->locale('id')->translatedFormat('d M Y, H:i') ?? '-' }}
@@ -423,7 +421,7 @@
                                             class="w-full text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text placeholder:text-swiss-muted/70 focus:border-swiss-primary focus:ring-swiss-primary"
                                         >{{ old('result') }}</textarea>
                                         <p class="text-[11px] text-swiss-muted mt-1">
-                                            Admin akan memeriksa catatan ini sebelum menandai tiket sebagai Selesai.
+                                            Pelapor akan memeriksa catatan ini sebelum tiket ditandai sebagai Selesai.
                                         </p>
                                         <x-input-error :messages="$errors->get('result')" class="mt-1" />
                                     </div>
@@ -451,9 +449,9 @@
                                 </form>
                             @else
                                 <div class="rounded-xl border border-swiss-border/80 bg-swiss-chip/40 p-4 space-y-1">
-                                    <div class="text-xs font-bold text-swiss-primary">Menunggu Verifikasi Admin</div>
+                                    <div class="text-xs font-bold text-swiss-primary">Menunggu Verifikasi Pelapor</div>
                                     <p class="text-xs text-swiss-muted leading-relaxed">
-                                        Pengajuan penyelesaian pekerjaan telah dikirim. Admin akan meninjau catatan hasil perbaikan Anda sebelum menutup tiket.
+                                        Pengajuan penyelesaian pekerjaan telah dikirim. Pelapor akan meninjau catatan hasil perbaikan Anda sebelum tiket ditandai selesai.
                                     </p>
                                 </div>
                             @endif
@@ -462,5 +460,56 @@
                 </div>
             @endif
         @endif
+
+        <!-- Confirmation Modal for Direct Ticket Take -->
+        <div
+            x-show="takeAction !== null"
+            x-transition.opacity
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-swiss-text/50"
+            style="display: none;"
+        >
+            <div
+                @click.outside="closeTakeModal()"
+                class="w-full max-w-md bg-swiss-surface border border-swiss-border rounded-2xl p-6 space-y-4"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-swiss-text">Ambil Tiket</h3>
+                        <p class="text-xs text-swiss-muted mt-0.5">
+                            <span class="font-semibold text-swiss-text" x-text="takeTicketNumber"></span>
+                            &mdash;
+                            <span x-text="takeTicketTitle"></span>
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="closeTakeModal()"
+                        aria-label="Tutup"
+                        class="text-swiss-muted hover:text-swiss-text text-xl leading-none"
+                    >&times;</button>
+                </div>
+
+                <p class="text-sm text-swiss-muted leading-relaxed">
+                    Apakah Anda yakin ingin mengambil tiket ini? Status tiket akan langsung menjadi <span class="font-semibold text-swiss-text">Dalam Pengerjaan</span> dan masuk ke daftar Tugas Saya.
+                </p>
+
+                <form method="POST" :action="takeAction" class="flex items-center justify-end gap-2.5 pt-2">
+                    @csrf
+                    <button
+                        type="button"
+                        @click="closeTakeModal()"
+                        class="px-4 py-2 rounded-xl border border-swiss-border text-xs font-semibold text-swiss-text hover:bg-swiss-bg transition"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="submit"
+                        class="px-4 py-2 rounded-xl bg-swiss-primary text-white text-xs font-semibold hover:bg-swiss-primary/90 transition"
+                    >
+                        Ya, Ambil Tiket
+                    </button>
+                </form>
+            </div>
+        </div>
     </div>
 </x-app-layout>

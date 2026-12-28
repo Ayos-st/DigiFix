@@ -2,15 +2,14 @@
 
 namespace App\Services;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\Role;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 class DashboardMetricsService
@@ -33,9 +32,9 @@ class DashboardMetricsService
             ->where('status', TicketStatus::MenungguPenugasan->value)
             ->count();
 
-        $waitingAssignmentCriticalAiCount = Ticket::query()
+        $waitingAssignmentCriticalCount = Ticket::query()
             ->where('status', TicketStatus::MenungguPenugasan->value)
-            ->where('ai_priority', Priority::Kritis->value)
+            ->where('final_priority', Priority::Kritis->value)
             ->count();
 
         $inProgressCount = Ticket::query()
@@ -59,15 +58,16 @@ class DashboardMetricsService
 
         $satisfaction = $this->feedbackAnalyticsService->getSatisfactionAnalytics($resolvedPeriod['key']);
 
-        // Period-scoped tickets for distributions, priority composition, AI approval accuracy, and response times
+        // Period-scoped tickets for distributions, priority composition, and response times (exclude Ditolak)
         $periodTickets = Ticket::query()
+            ->where('status', '!=', TicketStatus::Ditolak->value)
             ->when($start !== null && $end !== null, function ($query) use ($start, $end): void {
                 $query->whereBetween('submitted_at', [$start, $end]);
             })
+            ->withMin('assignments as first_assigned_at', 'assigned_at')
             ->get([
                 'id',
                 'category_id',
-                'ai_priority',
                 'final_priority',
                 'priority_set_at',
                 'submitted_at',
@@ -107,22 +107,14 @@ class DashboardMetricsService
             return [$priority->value => $count];
         })->all();
 
-        // AI recommendation approval accuracy: (final_priority = ai_priority / tickets having both) * 100%
-        $ticketsWithBothPriorities = $periodTickets->filter(
-            fn (Ticket $ticket) => $ticket->ai_priority !== null && $ticket->final_priority !== null
-        );
-        $aiBothCount = $ticketsWithBothPriorities->count();
-        $aiMatchedCount = $ticketsWithBothPriorities
-            ->filter(fn (Ticket $ticket) => $ticket->ai_priority === $ticket->final_priority)
-            ->count();
-        $aiAccuracyPercentage = $aiBothCount > 0
-            ? round(($aiMatchedCount / $aiBothCount) * 100, 1)
-            : null;
-
-        // Average initial admin response time: avg(priority_set_at - submitted_at) in minutes
+        // Average initial response time: avg(first_assigned_at - submitted_at) in minutes
         $responseMinutes = $periodTickets
-            ->filter(fn (Ticket $ticket) => $ticket->priority_set_at !== null && $ticket->submitted_at !== null)
-            ->map(fn (Ticket $ticket) => max(0.0, $ticket->submitted_at->diffInSeconds($ticket->priority_set_at) / 60));
+            ->filter(fn (Ticket $ticket) => $ticket->first_assigned_at !== null && $ticket->submitted_at !== null)
+            ->map(function (Ticket $ticket): float {
+                $firstAssignedAt = CarbonImmutable::parse($ticket->first_assigned_at);
+
+                return max(0.0, $ticket->submitted_at->diffInSeconds($firstAssignedAt) / 60);
+            });
         $avgInitialResponseMinutes = $responseMinutes->isNotEmpty()
             ? round((float) $responseMinutes->avg(), 1)
             : null;
@@ -170,7 +162,7 @@ class DashboardMetricsService
             'period' => $resolvedPeriod,
             'cards' => [
                 'waiting_assignment' => $waitingAssignmentCount,
-                'waiting_assignment_critical_ai' => $waitingAssignmentCriticalAiCount,
+                'waiting_assignment_critical' => $waitingAssignmentCriticalCount,
                 'in_progress' => $inProgressCount,
                 'in_progress_active_technicians' => $activeTechniciansWithTasksCount,
                 'waiting_verification' => $waitingVerificationCount,
@@ -180,9 +172,6 @@ class DashboardMetricsService
             'category_distribution' => $categoryDistribution,
             'total_period_tickets' => $totalPeriodTickets,
             'priority_composition' => $priorityComposition,
-            'ai_accuracy_percentage' => $aiAccuracyPercentage,
-            'ai_matched_count' => $aiMatchedCount,
-            'ai_compared_count' => $aiBothCount,
             'avg_initial_response_minutes' => $avgInitialResponseMinutes,
             'avg_total_completion_hours' => $avgTotalCompletionHours,
             'technicians_workload' => $techniciansWorkload,
@@ -268,15 +257,6 @@ class DashboardMetricsService
             ->sortByDesc('count')
             ->values();
 
-        // Pending claim requests submitted by technician
-        $pendingClaims = TicketClaim::query()
-            ->where('technician_id', $technician->id)
-            ->where('status', ClaimStatus::Pending->value)
-            ->with(['ticket.category', 'ticket.location'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->get();
-
         return [
             'period' => $resolvedPeriod,
             'cards' => [
@@ -292,7 +272,6 @@ class DashboardMetricsService
                 'rating_count' => $rating['count'],
             ],
             'completed_by_category' => $completedByCategory,
-            'pending_claims' => $pendingClaims,
         ];
     }
 }

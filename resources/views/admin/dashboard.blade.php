@@ -4,11 +4,6 @@
         $satisfactionAvg = $cards['satisfaction_average'];
         $satisfactionDisplay = $satisfactionAvg !== null ? number_format($satisfactionAvg, 1, ',', '.') : '-';
 
-        $aiAccuracy = $metrics['ai_accuracy_percentage'];
-        $aiAccuracyDisplay = $aiAccuracy !== null
-            ? rtrim(rtrim(number_format($aiAccuracy, 1, ',', '.'), '0'), ',') . '%'
-            : null;
-
         $initialResponseMinutes = $metrics['avg_initial_response_minutes'];
         if ($initialResponseMinutes === null) {
             $initialResponseDisplay = '-';
@@ -77,10 +72,13 @@
 
         <!-- Top 4 KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            <!-- Card 1: Perlu Tinjauan Admin -->
-            <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
+            <!-- Card 1: Belum Diambil -->
+            <a
+                href="{{ route('admin.tickets.index', ['status' => \App\Enums\TicketStatus::MenungguPenugasan->value]) }}"
+                class="group block bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3 hover:border-swiss-primary/50 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-swiss-primary/30"
+            >
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Perlu Tinjauan Admin</span>
+                    <span class="text-xs font-semibold text-swiss-muted group-hover:text-swiss-primary transition">Belum Diambil</span>
                     <span class="w-8 h-8 rounded-xl bg-status-waiting-bg text-status-waiting-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -89,14 +87,17 @@
                 </div>
                 <div class="text-3xl font-bold text-swiss-text">{{ $cards['waiting_assignment'] }}</div>
                 <p class="text-xs text-swiss-muted">
-                    {{ $cards['waiting_assignment_critical_ai'] }} rekomendasi Kritis siap ditugaskan
+                    {{ $cards['waiting_assignment_critical'] }} prioritas Kritis belum diambil
                 </p>
-            </div>
+            </a>
 
             <!-- Card 2: Dalam Pengerjaan -->
-            <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
+            <a
+                href="{{ route('admin.tickets.index', ['status' => \App\Enums\TicketStatus::DalamPengerjaan->value]) }}"
+                class="group block bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3 hover:border-swiss-primary/50 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-swiss-primary/30"
+            >
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Dalam Pengerjaan</span>
+                    <span class="text-xs font-semibold text-swiss-muted group-hover:text-swiss-primary transition">Dalam Pengerjaan</span>
                     <span class="w-8 h-8 rounded-xl bg-status-progress-bg text-status-progress-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -107,12 +108,15 @@
                 <p class="text-xs text-swiss-muted">
                     Ditangani oleh {{ $cards['in_progress_active_technicians'] }} teknisi aktif
                 </p>
-            </div>
+            </a>
 
             <!-- Card 3: Menunggu Verifikasi -->
-            <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
+            <a
+                href="{{ route('admin.tickets.index', ['status' => \App\Enums\TicketStatus::MenungguVerifikasi->value]) }}"
+                class="group block bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3 hover:border-swiss-primary/50 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-swiss-primary/30"
+            >
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Menunggu Verifikasi</span>
+                    <span class="text-xs font-semibold text-swiss-muted group-hover:text-swiss-primary transition">Menunggu Verifikasi</span>
                     <span class="w-8 h-8 rounded-xl bg-status-verification-bg text-status-verification-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -123,12 +127,15 @@
                 <p class="text-xs text-swiss-muted">
                     Catatan perbaikan telah diisi teknisi
                 </p>
-            </div>
+            </a>
 
             <!-- Card 4: Kepuasan Layanan -->
-            <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3">
+            <a
+                href="{{ route('admin.analytics.index') }}"
+                class="group block bg-swiss-surface border border-swiss-border rounded-2xl p-5 space-y-3 hover:border-swiss-primary/50 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-swiss-primary/30"
+            >
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-swiss-muted">Kepuasan Layanan</span>
+                    <span class="text-xs font-semibold text-swiss-muted group-hover:text-swiss-primary transition">Kepuasan Layanan</span>
                     <span class="w-8 h-8 rounded-xl bg-status-done-bg text-status-done-text flex items-center justify-center shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
@@ -142,7 +149,7 @@
                 <p class="text-xs text-swiss-muted">
                     Dari {{ $cards['satisfaction_count'] }} feedback tiket selesai
                 </p>
-            </div>
+            </a>
         </div>
 
         <!-- Middle Row: Category Distribution & Technician Workload -->
@@ -237,11 +244,7 @@
                 <div>
                     <h2 class="text-base font-bold text-swiss-text">Komposisi Prioritas Final</h2>
                     <p class="text-xs text-swiss-muted mt-0.5">
-                        @if ($aiAccuracyDisplay !== null)
-                            Akurasi persetujuan rekomendasi AI oleh Admin: {{ $aiAccuracyDisplay }}
-                        @else
-                            Belum ada tiket dengan perbandingan prioritas AI dan final pada periode ini
-                        @endif
+                        Distribusi prioritas final tiket pada {{ mb_strtolower($metrics['period']['label']) }}
                     </p>
                 </div>
 
@@ -268,7 +271,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="rounded-xl bg-swiss-bg/70 p-4 space-y-1">
-                        <div class="text-xs font-medium text-swiss-muted">Respon Awal Admin</div>
+                        <div class="text-xs font-medium text-swiss-muted">Respon Awal</div>
                         <div class="text-2xl font-bold text-swiss-text">{{ $initialResponseDisplay }}</div>
                     </div>
 

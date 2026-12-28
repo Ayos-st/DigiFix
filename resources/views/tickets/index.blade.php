@@ -40,22 +40,6 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3 shrink-0">
-                <form method="GET" action="{{ route('tickets.index') }}">
-                    <select
-                        name="status"
-                        aria-label="Filter Status"
-                        onchange="this.form.submit()"
-                        class="text-sm border border-swiss-border rounded-xl bg-swiss-surface text-swiss-text px-3.5 py-2.5 pr-9 focus:border-swiss-primary focus:ring-swiss-primary"
-                    >
-                        <option value="">Semua Status</option>
-                        @foreach ($statuses as $status)
-                            <option value="{{ $status->value }}" @selected($statusFilter === $status->value)>
-                                {{ $status->label() }}
-                            </option>
-                        @endforeach
-                    </select>
-                </form>
-
                 <button
                     type="button"
                     @click="openCreateModal()"
@@ -64,6 +48,11 @@
                     <span>+ Buat Laporan Baru</span>
                 </button>
             </div>
+        </div>
+
+        <!-- Status Tabs -->
+        <div>
+            <x-tabs :tabs="$statusTabs" />
         </div>
 
         <!-- Tickets Table -->
@@ -99,8 +88,10 @@
                     <td class="py-4 px-4 whitespace-nowrap align-middle">
                         @if ($technician)
                             <span class="font-medium text-swiss-text">{{ $technician->name }}</span>
+                        @elseif ($ticket->status === \App\Enums\TicketStatus::Ditolak)
+                            <span class="text-swiss-muted">-</span>
                         @else
-                            <span class="text-swiss-muted">Menunggu Admin</span>
+                            <span class="text-swiss-muted">Menunggu Teknisi</span>
                         @endif
                     </td>
                     <td class="py-4 px-4 whitespace-nowrap align-middle">

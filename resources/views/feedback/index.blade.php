@@ -41,7 +41,7 @@
             <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-10 text-center space-y-3">
                 <div class="text-base font-bold text-swiss-text">Belum ada tiket selesai yang dapat dinilai</div>
                 <p class="text-sm text-swiss-muted max-w-md mx-auto">
-                    Setelah laporan kerusakan Anda diverifikasi selesai oleh Admin, formulir penilaian layanan akan muncul di halaman ini.
+                    Setelah laporan kerusakan Anda diverifikasi selesai, formulir penilaian layanan akan muncul di halaman ini.
                 </p>
                 <div class="pt-1">
                     <a

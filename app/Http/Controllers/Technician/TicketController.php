@@ -6,9 +6,12 @@ use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketCategory;
+use App\Services\TicketWorkflowService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class TicketController extends Controller
 {
@@ -36,8 +39,7 @@ class TicketController extends Controller
                 'workLogs' => fn ($query) => $query->with('technician')->orderBy('created_at')->orderBy('id'),
                 'statusLogs' => fn ($query) => $query->with('changedBy')->orderBy('created_at')->orderBy('id'),
             ])
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
+            ->orderByPriorityAndRecency()
             ->get();
 
         $selectedTicket = null;
@@ -68,10 +70,6 @@ class TicketController extends Controller
             ->with([
                 'category',
                 'location',
-                'claims' => fn ($query) => $query
-                    ->where('technician_id', $user->id)
-                    ->orderByDesc('created_at')
-                    ->orderByDesc('id'),
             ])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($subQuery) use ($search) {
@@ -87,8 +85,7 @@ class TicketController extends Controller
             ->when($categoryFilter !== '' && ctype_digit($categoryFilter), function ($query) use ($categoryFilter) {
                 $query->where('category_id', (int) $categoryFilter);
             })
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
+            ->orderByPriorityAndRecency()
             ->get();
 
         $openTicketsCount = Ticket::query()
@@ -111,6 +108,37 @@ class TicketController extends Controller
             'search' => $search,
             'categoryFilter' => $categoryFilter,
         ]);
+    }
+
+    public function take(Request $request, Ticket $ticket, TicketWorkflowService $workflowService): RedirectResponse
+    {
+        Gate::authorize('take', $ticket);
+
+        $technician = $request->user();
+
+        try {
+            $workflowService->assignTechnician(
+                ticket: $ticket,
+                technician: $technician,
+                assignedBy: $technician,
+            );
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() === 422 && ! $request->expectsJson()) {
+                $message = $ticket->fresh()?->status === TicketStatus::Ditolak
+                    ? $exception->getMessage()
+                    : "Tiket {$ticket->ticket_number} sudah diambil oleh teknisi lain.";
+
+                return redirect()
+                    ->route('technician.tickets.index', ['tab' => 'terbuka'])
+                    ->with('error', $message);
+            }
+
+            throw $exception;
+        }
+
+        return redirect()
+            ->route('technician.tickets.index', ['tab' => 'tugas-saya', 'ticket' => $ticket->id])
+            ->with('success', "Tiket {$ticket->ticket_number} berhasil diambil dan kini berstatus Dalam Pengerjaan.");
     }
 
     public function history(Request $request): View

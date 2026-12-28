@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ClaimStatus;
 use App\Enums\Priority;
 use App\Enums\TicketStatus;
 use App\Models\Division;
@@ -11,7 +10,6 @@ use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\User;
 use App\Services\DashboardMetricsService;
 use App\Services\FeedbackAnalyticsService;
@@ -278,7 +276,7 @@ class FeedbackTest extends TestCase
 
         $baseTime = now()->startOfMonth()->addDays(2);
 
-        // 1. Waiting assignment ticket with AI Kritis
+        // 1. Waiting assignment ticket with final_priority Kritis
         $waitingTicket = Ticket::create([
             'ticket_number' => 'TKT-2026-0201',
             'reported_by' => $siti->id,
@@ -288,20 +286,13 @@ class FeedbackTest extends TestCase
             'description' => 'Pendingin mati.',
             'impact' => 'Tinggi',
             'safety_risk' => true,
-            'ai_priority' => Priority::Kritis,
-            'final_priority' => null,
+            'final_priority' => Priority::Kritis,
+            'priority_set_at' => $baseTime->copy()->addMinutes(20),
             'status' => TicketStatus::MenungguPenugasan,
             'submitted_at' => $baseTime,
         ]);
 
-        TicketClaim::create([
-            'ticket_id' => $waitingTicket->id,
-            'technician_id' => $budi->id,
-            'status' => ClaimStatus::Pending,
-            'created_at' => $baseTime->copy()->addMinutes(5),
-        ]);
-
-        // 2. Active in-progress ticket assigned to Budi (priority matches AI: Tinggi === Tinggi)
+        // 2. Active in-progress ticket assigned to Budi
         $inProgressTicket = Ticket::create([
             'ticket_number' => 'TKT-2026-0202',
             'reported_by' => $siti->id,
@@ -311,7 +302,6 @@ class FeedbackTest extends TestCase
             'description' => 'Port putus.',
             'impact' => 'Tinggi',
             'safety_risk' => false,
-            'ai_priority' => Priority::Tinggi,
             'final_priority' => Priority::Tinggi,
             'priority_set_at' => $baseTime->copy()->addMinutes(30),
             'status' => TicketStatus::DalamPengerjaan,
@@ -325,7 +315,7 @@ class FeedbackTest extends TestCase
             'assigned_at' => $baseTime->copy()->addMinutes(35),
         ]);
 
-        // 3. Completed ticket assigned to Budi (priority overridden: AI=Rendah, Final=Sedang) + feedback
+        // 3. Completed ticket assigned to Budi + feedback
         $doneBudi = Ticket::create([
             'ticket_number' => 'TKT-2026-0203',
             'reported_by' => $siti->id,
@@ -335,7 +325,6 @@ class FeedbackTest extends TestCase
             'description' => 'Saluran mampet.',
             'impact' => 'Sedang',
             'safety_risk' => false,
-            'ai_priority' => Priority::Rendah,
             'final_priority' => Priority::Sedang,
             'priority_set_at' => $baseTime->copy()->addMinutes(10),
             'status' => TicketStatus::Selesai,
@@ -377,13 +366,12 @@ class FeedbackTest extends TestCase
 
         $adminMetrics = $metricsService->getAdminMetrics('30_days');
         $this->assertSame(1, $adminMetrics['cards']['waiting_assignment']);
-        $this->assertSame(1, $adminMetrics['cards']['waiting_assignment_critical_ai']);
+        $this->assertSame(1, $adminMetrics['cards']['waiting_assignment_critical']);
         $this->assertSame(1, $adminMetrics['cards']['in_progress']);
         $this->assertSame(1, $adminMetrics['cards']['in_progress_active_technicians']);
         $this->assertSame(0, $adminMetrics['cards']['waiting_verification']);
         $this->assertSame(4.5, $adminMetrics['cards']['satisfaction_average']);
-        $this->assertSame(50.0, $adminMetrics['ai_accuracy_percentage']); // 1 match out of 2 with both
-        $this->assertSame(20.0, $adminMetrics['avg_initial_response_minutes']); // avg(30, 10) = 20
+        $this->assertSame(47.5, $adminMetrics['avg_initial_response_minutes']); // avg(35, 60) = 47.5
         $this->assertSame(4.0, $adminMetrics['avg_total_completion_hours']); // 4 hours
 
         $dediWorkload = $adminMetrics['technicians_workload']->firstWhere('id', $dedi->id);
@@ -398,6 +386,5 @@ class FeedbackTest extends TestCase
         $this->assertSame(3.0, $budiMetrics['cards']['avg_completion_hours']);
         $this->assertTrue($budiMetrics['cards']['is_faster_than_target']);
         $this->assertSame(4.5, $budiMetrics['cards']['rating_average']);
-        $this->assertCount(1, $budiMetrics['pending_claims']);
     }
 }

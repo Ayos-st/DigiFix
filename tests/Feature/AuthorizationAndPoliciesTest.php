@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ClaimStatus;
 use App\Enums\TicketStatus;
 use App\Models\Division;
 use App\Models\Feedback;
@@ -10,7 +9,6 @@ use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
-use App\Models\TicketClaim;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -122,15 +120,15 @@ class AuthorizationAndPoliciesTest extends TestCase
         $this->assertFalse(Gate::forUser($pelapor2)->allows('view', $openTicket));
         $this->assertTrue(Gate::forUser($teknisi1)->allows('view', $openTicket));
 
-        // Claim & AI & Priority & Assign
-        $this->assertTrue(Gate::forUser($teknisi1)->allows('claim', $openTicket));
-        $this->assertFalse(Gate::forUser($pelapor1)->allows('claim', $openTicket));
-        $this->assertTrue(Gate::forUser($admin)->allows('viewAiAnalysis', $openTicket));
-        $this->assertFalse(Gate::forUser($teknisi1)->allows('viewAiAnalysis', $openTicket));
-        $this->assertFalse(Gate::forUser($pelapor1)->allows('viewAiAnalysis', $openTicket));
+        // Take, Priority & Assign
+        $this->assertTrue(Gate::forUser($teknisi1)->allows('take', $openTicket));
+        $this->assertFalse(Gate::forUser($pelapor1)->allows('take', $openTicket));
         $this->assertTrue(Gate::forUser($admin)->allows('setPriority', $openTicket));
         $this->assertFalse(Gate::forUser($teknisi1)->allows('setPriority', $openTicket));
         $this->assertTrue(Gate::forUser($admin)->allows('assign', $openTicket));
+        $this->assertTrue(Gate::forUser($admin)->allows('reject', $openTicket));
+        $this->assertFalse(Gate::forUser($teknisi1)->allows('reject', $openTicket));
+        $this->assertFalse(Gate::forUser($pelapor1)->allows('reject', $openTicket));
 
         // Assign to teknisi1 and move to DalamPengerjaan
         $openTicket->update(['status' => TicketStatus::DalamPengerjaan]);
@@ -147,20 +145,22 @@ class AuthorizationAndPoliciesTest extends TestCase
         $this->assertTrue(Gate::forUser($teknisi1)->allows('updateProgress', $openTicket));
         $this->assertFalse(Gate::forUser($teknisi2)->allows('updateProgress', $openTicket));
         $this->assertTrue(Gate::forUser($teknisi1)->allows('requestVerification', $openTicket));
+        $this->assertFalse(Gate::forUser($pelapor1)->allows('verify', $openTicket));
         $this->assertFalse(Gate::forUser($admin)->allows('verify', $openTicket));
 
         $openTicket->update(['status' => TicketStatus::MenungguVerifikasi]);
-        $this->assertTrue(Gate::forUser($admin)->allows('verify', $openTicket));
+        $this->assertTrue(Gate::forUser($pelapor1)->allows('verify', $openTicket));
+        $this->assertFalse(Gate::forUser($pelapor2)->allows('verify', $openTicket));
+        $this->assertFalse(Gate::forUser($admin)->allows('verify', $openTicket));
         $this->assertFalse(Gate::forUser($teknisi1)->allows('verify', $openTicket));
     }
 
-    public function test_claim_and_feedback_policies_enforce_workflow_constraints(): void
+    public function test_feedback_policy_enforces_workflow_constraints(): void
     {
         $category = TicketCategory::create(['name' => 'Listrik & Penerangan', 'is_active' => true]);
         $location = Location::create(['name' => 'Lobby', 'building' => 'Gedung Utama', 'is_active' => true]);
 
         $admin = User::factory()->admin()->create();
-        $teknisi = User::factory()->teknisi()->create();
         $pelapor1 = User::factory()->pelapor()->create();
         $pelapor2 = User::factory()->pelapor()->create();
 
@@ -175,19 +175,6 @@ class AuthorizationAndPoliciesTest extends TestCase
             'safety_risk' => false,
             'status' => TicketStatus::MenungguPenugasan,
         ]);
-
-        $this->assertTrue(Gate::forUser($teknisi)->allows('create', [TicketClaim::class, $ticket]));
-        $this->assertFalse(Gate::forUser($pelapor1)->allows('create', [TicketClaim::class, $ticket]));
-
-        $claim = TicketClaim::create([
-            'ticket_id' => $ticket->id,
-            'technician_id' => $teknisi->id,
-            'status' => ClaimStatus::Pending,
-        ]);
-
-        $this->assertTrue(Gate::forUser($admin)->allows('approve', $claim));
-        $this->assertTrue(Gate::forUser($admin)->allows('reject', $claim));
-        $this->assertFalse(Gate::forUser($teknisi)->allows('approve', $claim));
 
         // Feedback policy: only reporter of Selesai ticket without existing feedback
         $this->assertFalse(Gate::forUser($pelapor1)->allows('create', [Feedback::class, $ticket]));

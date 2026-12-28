@@ -2,7 +2,7 @@
     @php
         $initialModal = old('_modal', '');
         $initialTicketId = old('_ticket_id');
-        $initialAction = $initialTicketId ? route('admin.tickets.verify', $initialTicketId) : '';
+        $initialAction = $initialTicketId ? route('tickets.verify', $initialTicketId) : '';
         $initialTicketNumber = old('_ticket_number', '');
         $initialTicketTitle = old('_ticket_title', '');
     @endphp
@@ -33,7 +33,7 @@
             <div>
                 <h1 class="text-2xl font-bold text-swiss-text">Verifikasi Penyelesaian Tiket</h1>
                 <p class="text-sm text-swiss-muted mt-1">
-                    Periksa catatan hasil kerja teknisi. Jika sudah sesuai, tutup tiket menjadi Selesai agar form feedback terbuka bagi pelapor.
+                    Periksa catatan tindakan dan hasil perbaikan dari teknisi. Jika sudah sesuai, tandai selesai agar formulir feedback terbuka.
                 </p>
             </div>
 
@@ -52,14 +52,14 @@
             <div class="bg-swiss-surface border border-swiss-border rounded-2xl p-10 text-center space-y-3">
                 <div class="text-base font-bold text-swiss-text">Tidak ada tiket yang menunggu verifikasi</div>
                 <p class="text-sm text-swiss-muted max-w-md mx-auto">
-                    Seluruh pekerjaan teknisi yang diajukan selesai telah diperiksa dan diverifikasi.
+                    Seluruh laporan Anda yang telah diajukan selesai oleh teknisi sudah diperiksa dan diverifikasi.
                 </p>
                 <div class="pt-1">
                     <a
-                        href="{{ route('admin.tickets.index', ['tab' => 'semua']) }}"
+                        href="{{ route('tickets.index') }}"
                         class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-swiss-border bg-swiss-surface text-sm font-semibold text-swiss-text hover:bg-swiss-bg transition"
                     >
-                        Lihat Semua Tiket
+                        Lihat Tiket Saya
                     </a>
                 </div>
             </div>
@@ -100,7 +100,7 @@
                                 </div>
 
                                 <h2 class="text-lg font-bold text-swiss-text">
-                                    <a href="{{ route('admin.tickets.show', $ticket) }}" class="hover:text-swiss-primary transition">
+                                    <a href="{{ route('tickets.show', $ticket) }}" class="hover:text-swiss-primary transition">
                                         {{ $ticket->title }}
                                     </a>
                                 </h2>
@@ -114,16 +114,16 @@
                             </div>
 
                             <a
-                                href="{{ route('admin.tickets.show', $ticket) }}"
+                                href="{{ route('tickets.show', $ticket) }}"
                                 class="inline-flex items-center px-3 py-1.5 rounded-xl border border-swiss-border text-xs font-semibold text-swiss-text hover:bg-swiss-bg transition shrink-0"
                             >
-                                Lihat Detail
+                                Lihat Progres
                             </a>
                         </div>
 
-                        <!-- Catatan Hasil Perbaikan Teknisi -->
+                        <!-- Catatan Tindakan & Hasil Perbaikan Teknisi -->
                         <div class="rounded-xl bg-swiss-bg/70 p-4 space-y-2.5">
-                            <div class="text-xs font-semibold text-swiss-muted">Catatan Hasil Perbaikan Teknisi</div>
+                            <div class="text-xs font-semibold text-swiss-muted">Catatan Tindakan &amp; Hasil Perbaikan Teknisi</div>
 
                             @if ($latestWorkLog)
                                 <div class="space-y-1.5">
@@ -132,7 +132,7 @@
                                     </p>
                                     @if ($latestWorkLog->result)
                                         <div class="text-xs text-swiss-muted">
-                                            <span class="font-semibold text-swiss-text">Hasil:</span>
+                                            <span class="font-semibold text-swiss-text">Hasil Perbaikan:</span>
                                             <span class="whitespace-pre-line">{{ $latestWorkLog->result }}</span>
                                         </div>
                                     @endif
@@ -167,7 +167,7 @@
                                 type="button"
                                 @click="openReturnModal({
                                     id: {{ $ticket->id }},
-                                    action: @js(route('admin.tickets.verify', $ticket)),
+                                    action: @js(route('tickets.verify', $ticket)),
                                     ticketNumber: @js($ticket->ticket_number),
                                     ticketTitle: @js($ticket->title)
                                 })"
@@ -176,7 +176,7 @@
                                 Kembalikan ke Pengerjaan
                             </button>
 
-                            <form method="POST" action="{{ route('admin.tickets.verify', $ticket) }}" class="inline">
+                            <form method="POST" action="{{ route('tickets.verify', $ticket) }}" class="inline">
                                 @csrf
                                 <input type="hidden" name="decision" value="selesai" />
                                 <button

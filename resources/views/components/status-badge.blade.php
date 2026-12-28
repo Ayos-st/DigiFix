@@ -10,6 +10,7 @@
         \App\Enums\TicketStatus::DalamPengerjaan => 'bg-status-progress-bg text-status-progress-text',
         \App\Enums\TicketStatus::MenungguVerifikasi => 'bg-status-verification-bg text-status-verification-text',
         \App\Enums\TicketStatus::Selesai => 'bg-status-done-bg text-status-done-text',
+        \App\Enums\TicketStatus::Ditolak => 'bg-priority-critical-bg text-priority-critical-text',
         null => 'bg-priority-low-bg text-priority-low-text',
     };
 

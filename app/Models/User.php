@@ -55,16 +55,6 @@ class User extends Authenticatable
         return $this->hasMany(Ticket::class, 'reported_by');
     }
 
-    public function claims(): HasMany
-    {
-        return $this->hasMany(TicketClaim::class, 'technician_id');
-    }
-
-    public function reviewedClaims(): HasMany
-    {
-        return $this->hasMany(TicketClaim::class, 'reviewed_by');
-    }
-
     public function assignments(): HasMany
     {
         return $this->hasMany(TicketAssignment::class, 'technician_id');
