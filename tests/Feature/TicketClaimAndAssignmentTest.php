@@ -10,7 +10,9 @@ use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\TicketCategory;
 use App\Models\User;
+use App\Services\TicketWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class TicketClaimAndAssignmentTest extends TestCase
@@ -370,5 +372,109 @@ class TicketClaimAndAssignmentTest extends TestCase
             ->assertSee('Tugaskan Teknisi')
             ->assertDontSee('Tetapkan prioritas final terlebih dahulu')
             ->assertDontSee('Setujui sebagai Teknisi');
+    }
+
+    public function test_race_condition_with_stale_ticket_instance_rejects_second_technician_and_keeps_single_assignment(): void
+    {
+        [, $farhan, $bimo, $pelapor, $categoryAc, , $location] = $this->seedContext();
+        $service = app(TicketWorkflowService::class);
+
+        $ticket = Ticket::create([
+            'ticket_number' => 'TKT-2026-0090',
+            'reported_by' => $pelapor->id,
+            'category_id' => $categoryAc->id,
+            'location_id' => $location->id,
+            'title' => 'AC Lobby Mati Mendadak',
+            'description' => 'Unit mati total.',
+            'impact' => 'Tinggi',
+            'safety_risk' => false,
+            'final_priority' => null,
+            'status' => TicketStatus::MenungguPenugasan,
+            'submitted_at' => now(),
+        ]);
+
+        // Both technicians load the same open ticket before either submits
+        $farhanSnapshot = Ticket::findOrFail($ticket->id);
+        $bimoSnapshot = Ticket::findOrFail($ticket->id);
+
+        // Farhan wins the race
+        $assignment = $service->assignTechnician($farhanSnapshot, $farhan, $farhan);
+        $this->assertSame($farhan->id, $assignment->technician_id);
+        $this->assertSame(TicketStatus::DalamPengerjaan, $ticket->refresh()->status);
+
+        // Bimo submits with his stale model instance (still thinks status is MenungguPenugasan)
+        try {
+            $service->assignTechnician($bimoSnapshot, $bimo, $bimo);
+            $this->fail('Expected 422 HttpException when second technician races with stale ticket.');
+        } catch (HttpException $exception) {
+            $this->assertSame(422, $exception->getStatusCode());
+            $this->assertSame(
+                'Tiket ini sudah diambil oleh teknisi lain atau tidak berstatus Menunggu Penugasan.',
+                $exception->getMessage()
+            );
+        }
+
+        // Only Farhan's assignment exists
+        $this->assertSame(1, TicketAssignment::where('ticket_id', $ticket->id)->count());
+        $this->assertDatabaseHas('ticket_assignments', [
+            'ticket_id' => $ticket->id,
+            'technician_id' => $farhan->id,
+            'ended_at' => null,
+        ]);
+    }
+
+    public function test_ticket_without_final_priority_can_complete_full_workflow_without_admin_priority(): void
+    {
+        [, $farhan, , $pelapor, $categoryAc, , $location] = $this->seedContext();
+
+        $ticket = Ticket::create([
+            'ticket_number' => 'TKT-2026-0091',
+            'reported_by' => $pelapor->id,
+            'category_id' => $categoryAc->id,
+            'location_id' => $location->id,
+            'title' => 'Remote AC Ruang Rapat Hilang',
+            'description' => 'Butuh penggantian baterai atau remote cadangan.',
+            'impact' => 'Rendah',
+            'safety_risk' => false,
+            'final_priority' => null,
+            'status' => TicketStatus::MenungguPenugasan,
+            'submitted_at' => now(),
+        ]);
+
+        // Technician takes ticket directly without final_priority
+        $this->actingAs($farhan)
+            ->post("/technician/tickets/{$ticket->id}/take")
+            ->assertRedirect(route('technician.tickets.index', ['tab' => 'tugas-saya', 'ticket' => $ticket->id]));
+
+        $this->actingAs($farhan)
+            ->get("/technician/tickets?tab=tugas-saya&ticket={$ticket->id}")
+            ->assertOk()
+            ->assertSee('Belum ditetapkan');
+
+        // Technician logs work and requests verification without final_priority
+        $this->actingAs($farhan)
+            ->post("/technician/tickets/{$ticket->id}/request-verification", [
+                'work_description' => 'Menyiapkan remote cadangan dan menguji unit AC.',
+                'result' => 'AC menyala normal pada suhu 23C.',
+            ])
+            ->assertRedirect(route('technician.tickets.index', ['tab' => 'tugas-saya', 'ticket' => $ticket->id]));
+
+        // Reporter sees Belum ditetapkan in verification queue and can complete the ticket
+        $this->actingAs($pelapor)
+            ->get('/verifications')
+            ->assertOk()
+            ->assertSee($ticket->ticket_number)
+            ->assertSee('Belum ditetapkan');
+
+        $this->actingAs($pelapor)
+            ->post("/tickets/{$ticket->id}/verify", [
+                'decision' => 'selesai',
+            ])
+            ->assertRedirect(route('verifications.index'));
+
+        $ticket->refresh();
+        $this->assertSame(TicketStatus::Selesai, $ticket->status);
+        $this->assertNull($ticket->final_priority);
+        $this->assertNotNull($ticket->completed_at);
     }
 }

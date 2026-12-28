@@ -907,4 +907,136 @@ class TicketOrderingTabsAndDashboardLinksTest extends TestCase
             $techHtml
         );
     }
+
+    public function test_priority_ordering_holds_under_filtered_tabs_and_within_completed_rejected_group(): void
+    {
+        [$admin, $farhan, , $pelapor, $catIt, , $location] = $this->seedContext();
+        $now = now();
+
+        // Active MenungguPenugasan tickets in mixed creation order
+        $openNull = Ticket::create([
+            'ticket_number' => 'TKT-2026-6001',
+            'reported_by' => $pelapor->id,
+            'category_id' => $catIt->id,
+            'location_id' => $location->id,
+            'title' => 'Filter Open Null',
+            'description' => 'Desc.',
+            'impact' => 'Rendah',
+            'safety_risk' => false,
+            'final_priority' => null,
+            'status' => TicketStatus::MenungguPenugasan,
+            'submitted_at' => $now->copy(),
+        ]);
+
+        $openSedang = Ticket::create([
+            'ticket_number' => 'TKT-2026-6002',
+            'reported_by' => $pelapor->id,
+            'category_id' => $catIt->id,
+            'location_id' => $location->id,
+            'title' => 'Filter Open Sedang',
+            'description' => 'Desc.',
+            'impact' => 'Sedang',
+            'safety_risk' => false,
+            'final_priority' => Priority::Sedang,
+            'status' => TicketStatus::MenungguPenugasan,
+            'submitted_at' => $now->copy()->subMinutes(10),
+        ]);
+
+        $openKritis = Ticket::create([
+            'ticket_number' => 'TKT-2026-6003',
+            'reported_by' => $pelapor->id,
+            'category_id' => $catIt->id,
+            'location_id' => $location->id,
+            'title' => 'Filter Open Kritis',
+            'description' => 'Desc.',
+            'impact' => 'Tinggi',
+            'safety_risk' => true,
+            'final_priority' => Priority::Kritis,
+            'status' => TicketStatus::MenungguPenugasan,
+            'submitted_at' => $now->copy()->subHours(2),
+        ]);
+
+        // Completed tickets: older Kritis must appear BEFORE newer Rendah & newer Null
+        $doneRendahNew = Ticket::create([
+            'ticket_number' => 'TKT-2026-6101',
+            'reported_by' => $pelapor->id,
+            'category_id' => $catIt->id,
+            'location_id' => $location->id,
+            'title' => 'Done Rendah Newer',
+            'description' => 'Desc.',
+            'impact' => 'Rendah',
+            'safety_risk' => false,
+            'final_priority' => Priority::Rendah,
+            'status' => TicketStatus::Selesai,
+            'submitted_at' => $now->copy(),
+            'completed_at' => $now->copy(),
+        ]);
+
+        $doneNullNew = Ticket::create([
+            'ticket_number' => 'TKT-2026-6102',
+            'reported_by' => $pelapor->id,
+            'category_id' => $catIt->id,
+            'location_id' => $location->id,
+            'title' => 'Done Null Newer',
+            'description' => 'Desc.',
+            'impact' => 'Rendah',
+            'safety_risk' => false,
+            'final_priority' => null,
+            'status' => TicketStatus::Selesai,
+            'submitted_at' => $now->copy()->subMinute(),
+            'completed_at' => $now->copy(),
+        ]);
+
+        $doneKritisOld = Ticket::create([
+            'ticket_number' => 'TKT-2026-6103',
+            'reported_by' => $pelapor->id,
+            'category_id' => $catIt->id,
+            'location_id' => $location->id,
+            'title' => 'Done Kritis Older',
+            'description' => 'Desc.',
+            'impact' => 'Tinggi',
+            'safety_risk' => true,
+            'final_priority' => Priority::Kritis,
+            'status' => TicketStatus::Selesai,
+            'submitted_at' => $now->copy()->subDays(2),
+            'completed_at' => $now->copy()->subDay(),
+        ]);
+
+        $expectedOpenOrder = [
+            $openKritis->ticket_number,
+            $openSedang->ticket_number,
+            $openNull->ticket_number,
+        ];
+
+        $this->actingAs($admin)
+            ->get('/admin/tickets?status=menunggu_penugasan&category_id='.$catIt->id)
+            ->assertOk()
+            ->assertSeeInOrder($expectedOpenOrder);
+
+        $this->actingAs($pelapor)
+            ->get('/tickets?status=menunggu_penugasan')
+            ->assertOk()
+            ->assertSeeInOrder($expectedOpenOrder);
+
+        $this->actingAs($farhan)
+            ->get('/technician/tickets?tab=terbuka&category_id='.$catIt->id)
+            ->assertOk()
+            ->assertSeeInOrder($expectedOpenOrder);
+
+        $expectedDoneOrder = [
+            $doneKritisOld->ticket_number,
+            $doneRendahNew->ticket_number,
+            $doneNullNew->ticket_number,
+        ];
+
+        $this->actingAs($admin)
+            ->get('/admin/tickets?status=selesai')
+            ->assertOk()
+            ->assertSeeInOrder($expectedDoneOrder);
+
+        $this->actingAs($pelapor)
+            ->get('/tickets?status=selesai')
+            ->assertOk()
+            ->assertSeeInOrder($expectedDoneOrder);
+    }
 }

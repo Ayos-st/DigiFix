@@ -641,4 +641,61 @@ class TicketRejectionTest extends TestCase
         $this->assertStringNotContainsString("'ditolak'", $rolledBackSql);
         $this->assertSame('menunggu_penugasan', DB::table('tickets')->where('ticket_number', 'TKT-2026-9999')->value('status'));
     }
+
+    public function test_rejected_ticket_cannot_be_rejected_again_taken_assigned_or_verified(): void
+    {
+        [$admin, $farhan, , $fikri, , $categoryAc, , $location] = $this->seedContext();
+
+        $ticket = Ticket::create([
+            'ticket_number' => 'TKT-2026-0830',
+            'reported_by' => $fikri->id,
+            'category_id' => $categoryAc->id,
+            'location_id' => $location->id,
+            'title' => 'Laporan Tidak Valid',
+            'description' => 'Bukan aset perusahaan.',
+            'impact' => 'Rendah',
+            'safety_risk' => false,
+            'status' => TicketStatus::MenungguPenugasan,
+            'submitted_at' => now(),
+        ]);
+
+        // Admin rejects the ticket
+        $this->actingAs($admin)
+            ->post("/admin/tickets/{$ticket->id}/reject", [
+                'note' => 'Aset milik vendor eksternal, bukan fasilitas perusahaan.',
+            ])
+            ->assertRedirect(route('admin.tickets.show', $ticket));
+
+        $this->assertSame(TicketStatus::Ditolak, $ticket->refresh()->status);
+
+        // Admin cannot reject an already rejected ticket and Tolak Tiket button is hidden
+        $this->actingAs($admin)
+            ->get("/admin/tickets/{$ticket->id}")
+            ->assertOk()
+            ->assertDontSee('Tolak Tiket');
+
+        $this->actingAs($admin)
+            ->postJson("/admin/tickets/{$ticket->id}/reject", ['note' => 'Tolak ulang'])
+            ->assertStatus(422);
+
+        // Admin cannot manually assign a rejected ticket
+        $this->actingAs($admin)
+            ->postJson("/admin/tickets/{$ticket->id}/assign", ['technician_id' => $farhan->id])
+            ->assertStatus(422);
+
+        // Technician trying to take a newly rejected ticket gets clear rejected message
+        $this->actingAs($farhan)
+            ->post("/technician/tickets/{$ticket->id}/take")
+            ->assertRedirect(route('technician.tickets.index', ['tab' => 'terbuka']))
+            ->assertSessionHas('error', "Tiket {$ticket->ticket_number} telah ditolak oleh Admin sehingga tidak dapat diambil atau ditugaskan.");
+
+        $this->actingAs($farhan)
+            ->postJson("/technician/tickets/{$ticket->id}/take")
+            ->assertStatus(422);
+
+        // Reporter owner cannot verify a rejected ticket
+        $this->actingAs($fikri)
+            ->post("/tickets/{$ticket->id}/verify", ['decision' => 'selesai'])
+            ->assertForbidden();
+    }
 }
