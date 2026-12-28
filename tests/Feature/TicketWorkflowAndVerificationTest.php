@@ -309,4 +309,57 @@ class TicketWorkflowAndVerificationTest extends TestCase
         $this->expectException(ValidationException::class);
         $service->transitionStatus($ticket, TicketStatus::DalamPengerjaan, $pelapor, '   ');
     }
+
+    public function test_verification_blocks_non_owner_non_reporter_inactive_owner_and_non_waiting_statuses(): void
+    {
+        [$admin, $budi, , $pelapor, $otherPelapor, $ticket] = $this->seedContext();
+        $service = app(TicketWorkflowService::class);
+
+        // Owner cannot verify while ticket is still DalamPengerjaan
+        $this->actingAs($pelapor)
+            ->post("/tickets/{$ticket->id}/verify", ['decision' => 'selesai'])
+            ->assertForbidden();
+
+        // Move ticket to MenungguVerifikasi
+        $this->actingAs($budi)
+            ->post("/technician/tickets/{$ticket->id}/request-verification", [
+                'work_description' => 'Mengganti lampu koridor.',
+                'result' => 'Menyala normal.',
+            ]);
+
+        // Service-level enforcement: admin, assigned technician, and another reporter are rejected with 403
+        foreach ([$admin, $budi, $otherPelapor] as $unauthorizedActor) {
+            try {
+                $service->verifyTicket($ticket->fresh(), $unauthorizedActor, 'selesai');
+                $this->fail('Expected 403 HttpException for unauthorized verifier.');
+            } catch (HttpException $exception) {
+                $this->assertSame(403, $exception->getStatusCode());
+            }
+        }
+
+        // Deactivated reporter owner cannot verify
+        $pelapor->update(['is_active' => false]);
+        try {
+            $service->verifyTicket($ticket->fresh(), $pelapor->fresh(), 'selesai');
+            $this->fail('Expected 403 HttpException for inactive reporter owner.');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        $pelapor->update(['is_active' => true]);
+
+        // Complete ticket legitimately, then ensure it cannot be verified again
+        $service->verifyTicket($ticket->fresh(), $pelapor->fresh(), 'selesai');
+        $this->assertSame(TicketStatus::Selesai, $ticket->refresh()->status);
+
+        $this->actingAs($pelapor)
+            ->post("/tickets/{$ticket->id}/verify", ['decision' => 'selesai'])
+            ->assertForbidden();
+
+        try {
+            $service->verifyTicket($ticket->fresh(), $pelapor->fresh(), 'selesai');
+            $this->fail('Expected 422 HttpException when verifying an already completed ticket.');
+        } catch (HttpException $exception) {
+            $this->assertSame(422, $exception->getStatusCode());
+        }
+    }
 }
